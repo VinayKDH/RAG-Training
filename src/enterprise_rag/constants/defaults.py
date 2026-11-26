@@ -8,6 +8,7 @@ GOLDEN_DATASET_FILENAME: str = "golden_eval_dataset.json"
 MARKDOWN_GLOB_PATTERN: str = "*.md"
 FRONTMATTER_DELIMITER: str = "---"
 DEFAULT_ENCODING: str = "utf-8"
+ENV_FILE_NAME: str = ".env"
 
 # Chunking hyperparameters
 DEFAULT_CHUNK_SIZE_TOKENS: int = 120

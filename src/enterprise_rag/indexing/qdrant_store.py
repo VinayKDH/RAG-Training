@@ -78,14 +78,15 @@ class QdrantVectorStore:
                 )
             )
 
-        hits = self._client.search(
+        response = self._client.query_points(
             collection_name=self._collection,
-            query_vector=query_vector.tolist(),
+            query=query_vector.tolist(),
             query_filter=Filter(must=must_conditions),
             limit=top_k,
+            with_payload=True,
         )
         results: list[ScoredChunk] = []
-        for hit in hits:
+        for hit in response.points:
             p = hit.payload or {}
             chunk = Chunk(
                 chunk_id=p["chunk_id"],

@@ -426,6 +426,7 @@ dependencies = [
 [package.optional-dependencies]
 dev = [
     { name = "pytest" },
+    { name = "qdrant-client" },
     { name = "ruff" },
 ]
 labs = [
@@ -456,6 +457,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.7.0" },
     { name = "pydantic-settings", specifier = ">=2.3.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.2.0" },
+    { name = "qdrant-client", marker = "extra == 'dev'", specifier = ">=1.11.0" },
     { name = "qdrant-client", marker = "extra == 'providers'", specifier = ">=1.11.0" },
     { name = "redis", marker = "extra == 'providers'", specifier = ">=5.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5.0" },

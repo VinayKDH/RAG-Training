@@ -27,38 +27,31 @@ A complete **Basic-to-Principal AI Architect** curriculum, clean-architecture Py
 
 ## Quickstart
 
-### 1. Install Environment (via `uv`)
+> **Full step-by-step instructions, expected output, exercises, and troubleshooting:
+> [`docs/LAB-GUIDE.md`](docs/LAB-GUIDE.md).**
+
+No API keys, Docker, or GPU are needed. Requires Python 3.11–3.13 (or [uv](https://docs.astral.sh/uv/), which installs it for you).
+
 ```bash
-uv sync --extra labs --extra dev
+git clone https://github.com/VinayKDH/RAG-Training.git
+cd RAG-Training
+
+uv sync --extra labs --extra dev   # 1. install
+uv run pytest                      # 2. verify: expect "22 passed"
+make labs                          # 3. open the six Jupyter labs
+make api                           # 4. (optional) run the FastAPI capstone on :8000
 ```
 
-### 2. Run Automated Verification Suite
-```bash
-uv run pytest
-```
+Not using uv? Run `python3.12 -m venv .venv && source .venv/bin/activate && pip install -e ".[labs,dev]"` instead.
 
-### 3. Launch Interactive Jupyter Labs
-```bash
-uv run jupyter lab labs/
-```
+## What is and is not implemented
 
-### 4. (Optional) Spin Up Production Infrastructure (Qdrant, Postgres/pgvector, Redis, Arize Phoenix)
-```bash
-cp .env.example .env
-docker compose -f infra/docker-compose.yml up -d
-```
+| Capability | Status |
+| :--- | :--- |
+| Offline mock embedder + LLM, all labs, all tests | Working |
+| Qdrant vector store | Working (adapter tested in-process; not yet against the Docker container) |
+| OpenAI / Anthropic / Ollama adapters | Code present, not yet run against a real service |
+| Redis semantic cache, OpenTelemetry/Phoenix export | **Not implemented** (settings exist; the cache is in-memory and spans are returned in API responses only) |
+| PostgreSQL `pgvector` | Reference schema only (`infra/postgres/init_pgvector.sql`) |
 
-### 5. Run Capstone Enterprise FastAPI Service
-```bash
-uv run uvicorn apps.api.main:app --reload --port 8000
-```
-
-Test RBAC-enforced query & SSE streaming:
-```bash
-# SRE Principal querying SEV-1 Runbook
-curl -s http://localhost:8000/v1/query \
-  -H "Content-Type: application/json" \
-  -H "X-Tenant-ID: acme_corp" \
-  -H "X-User-Roles: sre" \
-  -d '{"question": "What exact CLI command drains a Raft leader during ERR_SHARD_QUORUM_429?"}' | python3 -m json.tool
-```
+`make infra-up` starts Qdrant, Postgres, Redis, and Phoenix, but only Qdrant is currently used by the code.

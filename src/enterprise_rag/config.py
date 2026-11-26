@@ -8,6 +8,7 @@ from enterprise_rag.constants import (
     DEFAULT_ANTHROPIC_CHAT_MODEL,
     DEFAULT_CHUNK_OVERLAP_TOKENS,
     DEFAULT_CHUNK_SIZE_TOKENS,
+    DEFAULT_ENCODING,
     DEFAULT_OLLAMA_BASE_URL,
     DEFAULT_OLLAMA_CHAT_MODEL,
     DEFAULT_OLLAMA_EMBEDDING_MODEL,
@@ -19,9 +20,11 @@ from enterprise_rag.constants import (
     DEFAULT_REDIS_URL,
     DEFAULT_TOP_K_CANDIDATES,
     DEFAULT_TOP_K_FINAL,
+    ENV_FILE_NAME,
     PROVIDER_MOCK,
     SEMANTIC_CACHE_SIMILARITY_THRESHOLD,
     VECTOR_BACKEND_MEMORY,
+    resolve_repo_root,
 )
 
 
@@ -30,8 +33,10 @@ class RAGSettings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="RAG_",
-        env_file=".env",
-        env_file_encoding="utf-8",
+        # Anchored to the repo root so notebooks (cwd=labs/), the API, and tests all
+        # read the same `.env` regardless of the current working directory.
+        env_file=resolve_repo_root() / ENV_FILE_NAME,
+        env_file_encoding=DEFAULT_ENCODING,
         extra="ignore",
     )
 
