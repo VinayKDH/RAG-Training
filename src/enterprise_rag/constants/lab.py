@@ -240,3 +240,14 @@ LAB_CHUNKERS: tuple[dict[str, str], ...] = (
 
 TABLE_SEPARATOR_MARKER: str = "---"
 TABLE_ROW_PREFIX: str = "|"
+
+REPORT_COLUMN_GAP: int = 2
+REPORT_FLOAT_DIGITS: int = 3
+REPORT_ABLATION_HEADERS: tuple[str, ...] = (
+    "strategy",
+    "recall@k",
+    "mrr",
+    "ndcg@k",
+    "evidence_mrr",
+    "context_recall",
+)

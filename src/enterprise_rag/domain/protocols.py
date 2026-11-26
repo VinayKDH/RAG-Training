@@ -1,6 +1,6 @@
 """Architectural Ports (Protocols) decoupling domain logic from infrastructure."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Protocol, runtime_checkable
 
 import numpy as np
@@ -92,3 +92,7 @@ class Reranker(Protocol):
     ) -> list[ScoredChunk]:
         """Re-score and sort candidate chunks for precision@K."""
         ...
+
+
+StrategyRunner = Callable[[str, UserPrincipal, int], list[ScoredChunk]]
+"""A retrieval strategy as a plain function: (query, principal, top_k) -> ranked chunks."""

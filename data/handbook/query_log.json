@@ -1,0 +1,182 @@
+[
+  {
+    "query": "how does the ramp work for new builds",
+    "evidence": "progressive canary pipeline",
+    "unseen_topic": false
+  },
+  {
+    "query": "what percent of users get the ramp first",
+    "evidence": "progressive canary pipeline",
+    "unseen_topic": false
+  },
+  {
+    "query": "ramp stages before full traffic",
+    "evidence": "progressive canary pipeline",
+    "unseen_topic": false
+  },
+  {
+    "query": "when do builds bail out automatically",
+    "evidence": "automatically rolls back",
+    "unseen_topic": false
+  },
+  {
+    "query": "what makes a ramp bail",
+    "evidence": "automatically rolls back",
+    "unseen_topic": false
+  },
+  {
+    "query": "automatic bail threshold for error rate",
+    "evidence": "automatically rolls back",
+    "unseen_topic": false
+  },
+  {
+    "query": "when is the baton passed for pager duty",
+    "evidence": "hand off every Monday",
+    "unseen_topic": false
+  },
+  {
+    "query": "baton pass day and time",
+    "evidence": "hand off every Monday",
+    "unseen_topic": false
+  },
+  {
+    "query": "who gets the baton every week",
+    "evidence": "hand off every Monday",
+    "unseen_topic": false
+  },
+  {
+    "query": "who runs a code red",
+    "evidence": "SEV-1 means",
+    "unseen_topic": false
+  },
+  {
+    "query": "code red commander response time",
+    "evidence": "SEV-1 means",
+    "unseen_topic": false
+  },
+  {
+    "query": "what counts as a code red",
+    "evidence": "SEV-1 means",
+    "unseen_topic": false
+  },
+  {
+    "query": "when is the quiet period in december",
+    "evidence": "December 15",
+    "unseen_topic": false
+  },
+  {
+    "query": "quiet period exceptions approval",
+    "evidence": "December 15",
+    "unseen_topic": false
+  },
+  {
+    "query": "quiet period end of quarter days",
+    "evidence": "December 15",
+    "unseen_topic": false
+  },
+  {
+    "query": "how long is the log shelf life cold",
+    "evidence": "Logs are retained for 30 days",
+    "unseen_topic": false
+  },
+  {
+    "query": "log shelf life hot storage",
+    "evidence": "Logs are retained for 30 days",
+    "unseen_topic": false
+  },
+  {
+    "query": "shelf life of old logs",
+    "evidence": "Logs are retained for 30 days",
+    "unseen_topic": false
+  },
+  {
+    "query": "when does a burn alert fire",
+    "evidence": "budget alert fires",
+    "unseen_topic": false
+  },
+  {
+    "query": "burn alert response time for teams",
+    "evidence": "budget alert fires",
+    "unseen_topic": false
+  },
+  {
+    "query": "what percent triggers burn alert",
+    "evidence": "budget alert fires",
+    "unseen_topic": false
+  },
+  {
+    "query": "how fast must nitpick review happen",
+    "evidence": "one approving review",
+    "unseen_topic": false
+  },
+  {
+    "query": "who approves a nitpick review",
+    "evidence": "one approving review",
+    "unseen_topic": false
+  },
+  {
+    "query": "nitpick review size limit lines",
+    "evidence": "one approving review",
+    "unseen_topic": false
+  },
+  {
+    "query": "how do we ship dark behind a toggle",
+    "evidence": "flag service",
+    "unseen_topic": false
+  },
+  {
+    "query": "toggle service for dark shipping",
+    "evidence": "flag service",
+    "unseen_topic": false
+  },
+  {
+    "query": "dark shipping with a toggle",
+    "evidence": "flag service",
+    "unseen_topic": false
+  },
+  {
+    "query": "who runs the traffic cop for search",
+    "evidence": "IndexCoordinator is owned by",
+    "unseen_topic": true
+  },
+  {
+    "query": "traffic cop search dependencies",
+    "evidence": "IndexCoordinator is owned by",
+    "unseen_topic": true
+  },
+  {
+    "query": "traffic cop search pager policy",
+    "evidence": "IndexCoordinator is owned by",
+    "unseen_topic": true
+  },
+  {
+    "query": "how do I get the tunnel set up",
+    "evidence": "Request VPN access",
+    "unseen_topic": true
+  },
+  {
+    "query": "tunnel approval time",
+    "evidence": "Request VPN access",
+    "unseen_topic": true
+  },
+  {
+    "query": "tunnel access request portal",
+    "evidence": "Request VPN access",
+    "unseen_topic": true
+  },
+  {
+    "query": "when do I get my shiny machine",
+    "evidence": "receive a managed laptop",
+    "unseen_topic": true
+  },
+  {
+    "query": "shiny machine hardware problems",
+    "evidence": "receive a managed laptop",
+    "unseen_topic": true
+  },
+  {
+    "query": "shiny machine on day one",
+    "evidence": "receive a managed laptop",
+    "unseen_topic": true
+  }
+]

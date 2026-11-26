@@ -21,6 +21,7 @@ from enterprise_rag.constants import (
     SPAN_GUARDRAILS_INPUT,
     SPAN_LLM_GENERATION,
     SPAN_SEMANTIC_CACHE_LOOKUP,
+    UNTRUSTED_CONTEXT_NOTICE,
     VECTOR_BACKEND_QDRANT,
 )
 from enterprise_rag.domain.models import (
@@ -42,6 +43,7 @@ from enterprise_rag.ops.semantic_cache import TenantIsolatedSemanticCache
 from enterprise_rag.ops.telemetry import TelemetryCollector
 from enterprise_rag.providers.factory import ProviderFactory
 from enterprise_rag.retrieval.hybrid_retriever import HybridRetriever
+from enterprise_rag.security.context_shield import ContextShield
 from enterprise_rag.security.guardrails import EnterpriseGuardrails
 
 
@@ -57,6 +59,7 @@ class EnterpriseRAGOrchestrator:
         self.embedder = ProviderFactory.create_embedder(self.settings)
         self.llm = ProviderFactory.create_llm(self.settings)
         self.guardrails = EnterpriseGuardrails()
+        self.shield = ContextShield(allowed_hosts=self.settings.allowed_host_set)
         self.telemetry = TelemetryCollector()
         self.cache = TenantIsolatedSemanticCache(
             similarity_threshold=self.settings.semantic_cache_threshold
@@ -117,6 +120,22 @@ class EnterpriseRAGOrchestrator:
     def _forget_document(self, doc_id: str) -> None:
         """Drop derived state of a document that is about to be re-indexed."""
         self.graph_rag.remove_document(doc_id)
+
+    @property
+    def _system_prompt(self) -> str:
+        if self.settings.context_shield_enabled:
+            return RAG_GROUNDED_SYSTEM_PROMPT + UNTRUSTED_CONTEXT_NOTICE
+        return RAG_GROUNDED_SYSTEM_PROMPT
+
+    def _shield_context(self, chunks: list[ScoredChunk]) -> tuple[list[ScoredChunk], list[str]]:
+        """Withhold chunks that carry instructions aimed at the model (indirect injection)."""
+        if not self.settings.context_shield_enabled:
+            return chunks, []
+        result = self.shield.filter_chunks(chunks)
+        flags = [
+            f"quarantine:{chunk_id}:{'+'.join(names)}" for chunk_id, names in result.quarantined.items()
+        ]
+        return result.safe, flags
 
     @staticmethod
     def _format_context_and_citations(
@@ -229,15 +248,38 @@ class EnterpriseRAGOrchestrator:
                 spans=spans,
             )
 
+        # 3b. Context shield: never show the model instructions planted in documents
+        usable_chunks, shield_flags = self._shield_context(crag_res.chunks)
+        guardrail_flags = inspection.triggered_rules + shield_flags
+        if not usable_chunks:
+            elapsed = round((time.perf_counter() - t_start) * 1000.0, 2)
+            self.telemetry.record_request(elapsed, 0.0)
+            return RAGResponse(
+                query=question,
+                sanitized_query=sanitized_q,
+                answer=INSUFFICIENT_CONTEXT_FALLBACK_MESSAGE,
+                citations=[],
+                retrieved_chunks=[],
+                crag_status=CRAG_STATUS_ABSTAINED,
+                rewritten_queries=crag_res.rewritten_queries,
+                graph_entities=crag_res.graph_entities,
+                guardrail_flags=guardrail_flags,
+                latency_ms=elapsed,
+                spans=spans,
+            )
+
         # 4. Grounded LLM Synthesis with Inline Citations
-        formatted_context, citations = self._format_context_and_citations(crag_res.chunks)
+        formatted_context, citations = self._format_context_and_citations(usable_chunks)
         user_prompt = RAG_USER_PROMPT_TEMPLATE.format(
             formatted_context=formatted_context,
             question=sanitized_q,
         )
         with self.telemetry.trace_span(spans, SPAN_LLM_GENERATION) as l_attrs:
             l_attrs[ATTR_MODEL_NAME] = self.llm.model_name
-            answer = self.llm.generate(RAG_GROUNDED_SYSTEM_PROMPT, user_prompt)
+            answer = self.llm.generate(self._system_prompt, user_prompt)
+        if self.settings.context_shield_enabled:
+            answer, removed_urls = self.shield.sanitize_output(answer)
+            guardrail_flags = guardrail_flags + [f"output_filter:{url}" for url in removed_urls]
 
         elapsed = round((time.perf_counter() - t_start) * 1000.0, 2)
         est_cost = self.telemetry.estimate_cost_usd(sanitized_q, formatted_context, answer)
@@ -251,12 +293,12 @@ class EnterpriseRAGOrchestrator:
             sanitized_query=sanitized_q,
             answer=answer,
             citations=[] if final_crag_status == CRAG_STATUS_ABSTAINED else citations,
-            retrieved_chunks=crag_res.chunks,
+            retrieved_chunks=usable_chunks,
             cache_hit=False,
             crag_status=final_crag_status,
             rewritten_queries=crag_res.rewritten_queries,
             graph_entities=crag_res.graph_entities,
-            guardrail_flags=inspection.triggered_rules,
+            guardrail_flags=guardrail_flags,
             latency_ms=elapsed,
             estimated_cost_usd=est_cost,
             spans=spans,
@@ -289,10 +331,15 @@ class EnterpriseRAGOrchestrator:
         if not crag_res.chunks:
             return [], iter([INSUFFICIENT_CONTEXT_FALLBACK_MESSAGE]), inspection.triggered_rules
 
-        formatted_context, citations = self._format_context_and_citations(crag_res.chunks)
+        usable_chunks, shield_flags = self._shield_context(crag_res.chunks)
+        flags = inspection.triggered_rules + shield_flags
+        if not usable_chunks:
+            return [], iter([INSUFFICIENT_CONTEXT_FALLBACK_MESSAGE]), flags
+
+        formatted_context, citations = self._format_context_and_citations(usable_chunks)
         user_prompt = RAG_USER_PROMPT_TEMPLATE.format(
             formatted_context=formatted_context,
             question=inspection.sanitized_text,
         )
-        token_stream = self.llm.stream_generate(RAG_GROUNDED_SYSTEM_PROMPT, user_prompt)
-        return citations, token_stream, inspection.triggered_rules
+        token_stream = self.llm.stream_generate(self._system_prompt, user_prompt)
+        return citations, token_stream, flags

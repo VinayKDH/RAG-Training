@@ -7,6 +7,7 @@ from enterprise_rag.constants import (
     DEFAULT_ANTHROPIC_CHAT_MODEL,
     DEFAULT_CHUNK_OVERLAP_TOKENS,
     DEFAULT_CHUNK_SIZE_TOKENS,
+    DEFAULT_CONTEXT_SHIELD_ENABLED,
     DEFAULT_ENCODING,
     DEFAULT_LAB_MODE,
     DEFAULT_OLLAMA_BASE_URL,
@@ -14,6 +15,7 @@ from enterprise_rag.constants import (
     DEFAULT_OLLAMA_EMBEDDING_MODEL,
     DEFAULT_OPENAI_CHAT_MODEL,
     DEFAULT_OPENAI_EMBEDDING_MODEL,
+    DEFAULT_OUTPUT_ALLOWED_HOSTS,
     DEFAULT_QDRANT_COLLECTION,
     DEFAULT_QDRANT_URL,
     DEFAULT_TOP_K_CANDIDATES,
@@ -67,3 +69,10 @@ class RAGSettings(BaseSettings):
     # must be disabled for any real deployment (RAG_LAB_MODE=false).
     lab_mode: bool = Field(default=DEFAULT_LAB_MODE)
 
+    context_shield_enabled: bool = Field(default=DEFAULT_CONTEXT_SHIELD_ENABLED)
+    # Comma-separated hosts the model's answer may link to; every other URL is stripped.
+    output_allowed_hosts: str = Field(default=DEFAULT_OUTPUT_ALLOWED_HOSTS)
+
+    @property
+    def allowed_host_set(self) -> frozenset[str]:
+        return frozenset(h.strip().lower() for h in self.output_allowed_hosts.split(",") if h.strip())

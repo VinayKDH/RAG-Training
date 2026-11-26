@@ -3,13 +3,13 @@
 from dataclasses import dataclass
 from statistics import fmean
 
+from enterprise_rag.constants import METRIC_PRECISION_DIGITS
 from enterprise_rag.domain.models import EvaluationReport, UserPrincipal
 from enterprise_rag.engine import EnterpriseRAGOrchestrator
 from enterprise_rag.evaluation.rag_triad import RAGTriadEvaluator
 from enterprise_rag.ingestion import load_golden_eval_dataset
 
 EVAL_PRINCIPAL_PREFIX = "eval_"
-METRIC_PRECISION_DIGITS = 4
 
 
 @dataclass(frozen=True)

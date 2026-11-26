@@ -10,6 +10,8 @@ FRONTMATTER_DELIMITER: str = "---"
 DEFAULT_ENCODING: str = "utf-8"
 ENV_FILE_NAME: str = ".env"
 DEFAULT_LAB_MODE: bool = True
+DEFAULT_CONTEXT_SHIELD_ENABLED: bool = True
+DEFAULT_OUTPUT_ALLOWED_HOSTS: str = ""
 
 # Chunking hyperparameters
 DEFAULT_CHUNK_SIZE_TOKENS: int = 120

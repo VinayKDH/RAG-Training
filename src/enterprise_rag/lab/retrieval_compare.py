@@ -14,6 +14,7 @@ from enterprise_rag.constants import (
     STRATEGY_SPARSE,
 )
 from enterprise_rag.domain.models import ScoredChunk, UserPrincipal
+from enterprise_rag.domain.protocols import StrategyRunner
 from enterprise_rag.engine import EnterpriseRAGOrchestrator
 from enterprise_rag.retrieval.fusion import reciprocal_rank_fusion
 
@@ -62,6 +63,35 @@ def _to_hits(scored: list[ScoredChunk]) -> list[RankedHit]:
     ]
 
 
+
+def build_strategy_runners(engine: EnterpriseRAGOrchestrator) -> dict[str, StrategyRunner]:
+    """One callable per retrieval strategy, all going through the authorised stores."""
+
+    def dense(query: str, principal: UserPrincipal, top_k: int) -> list[ScoredChunk]:
+        return engine.vector_store.search(engine.embedder.embed_query(query), principal, top_k)
+
+    def sparse(query: str, principal: UserPrincipal, top_k: int) -> list[ScoredChunk]:
+        return engine.bm25_index.search(query, principal, top_k)
+
+    def rrf(query: str, principal: UserPrincipal, top_k: int) -> list[ScoredChunk]:
+        lists = [lst for lst in (dense(query, principal, top_k), sparse(query, principal, top_k)) if lst]
+        return reciprocal_rank_fusion(lists, top_k=top_k)
+
+    def hybrid(query: str, principal: UserPrincipal, top_k: int) -> list[ScoredChunk]:
+        return engine.hybrid_retriever.retrieve([query], principal, top_k_final=top_k)
+
+    def graph(query: str, principal: UserPrincipal, top_k: int) -> list[ScoredChunk]:
+        return engine.graph_rag.retrieve_graph_context(query, principal, top_k=top_k)[0]
+
+    return {
+        STRATEGY_DENSE: dense,
+        STRATEGY_SPARSE: sparse,
+        STRATEGY_RRF: rrf,
+        STRATEGY_HYBRID: hybrid,
+        STRATEGY_GRAPH: graph,
+    }
+
+
 class RetrievalComparator:
     """Runs each retrieval strategy independently under the caller's access rights.
 
@@ -89,30 +119,13 @@ class RetrievalComparator:
             )
 
         query = inspection.sanitized_text
-        engine = self._engine
-        query_vector = engine.embedder.embed_query(query)
-
-        dense = engine.vector_store.search(query_vector, principal, top_k=top_k)
-        sparse = engine.bm25_index.search(query, principal, top_k=top_k)
-        lane_builders = {
-            STRATEGY_DENSE: lambda: dense,
-            STRATEGY_SPARSE: lambda: sparse,
-            STRATEGY_RRF: lambda: reciprocal_rank_fusion(
-                [lst for lst in (dense, sparse) if lst], top_k=top_k
-            ),
-            STRATEGY_HYBRID: lambda: engine.hybrid_retriever.retrieve(
-                [query], principal, top_k_final=top_k
-            ),
-            STRATEGY_GRAPH: lambda: engine.graph_rag.retrieve_graph_context(
-                query, principal, top_k=top_k
-            )[0],
-        }
+        runners = build_strategy_runners(self._engine)
 
         lanes: list[LaneResult] = []
         for meta in LAB_RETRIEVAL_STRATEGIES:
             strategy_id = meta["strategy_id"]
             started = time.perf_counter()
-            scored = lane_builders[strategy_id]()[:top_k]
+            scored = runners[strategy_id](query, principal, top_k)[:top_k]
             elapsed = round((time.perf_counter() - started) * 1000.0, 2)
             lanes.append(
                 LaneResult(

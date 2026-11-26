@@ -1,6 +1,6 @@
 # Lab Guide — Step-by-Step Instructions
 
-This guide takes you from a fresh machine to completing all six labs and running the capstone API.
+This guide takes you from a fresh machine to completing all twelve labs and running the capstone API.
 Every command here was run and verified. Expected output is copied from real runs.
 
 **Time needed:** about 10 minutes for setup, then 20–40 minutes per lab.
@@ -11,7 +11,7 @@ Every command here was run and verified. Expected output is copied from real run
 | [2. Setup](#2-setup) | Clone and install | 3 min |
 | [3. Verify](#3-verify-your-installation) | Run the test suite | 1 min |
 | [4. Launch Jupyter](#4-launch-the-labs) | Open the notebooks | 1 min |
-| [5. The six labs](#5-the-six-labs) | Work through each lab | 2–4 hrs |
+| [5. The twelve labs](#5-the-twelve-labs) | Work through each lab (01–06 core, 07–12 advanced) | 6–9 hrs |
 | [6. Capstone API + web UI](#6-capstone-run-the-api-and-the-web-ui) | Run the service, explore it in the browser, call it with curl | 30 min |
 | [7. Beyond the mock](#7-going-beyond-the-offline-mock-optional) | Qdrant, OpenAI, Anthropic, Ollama | optional |
 | [8. Troubleshooting](#8-troubleshooting) | Fix common problems | — |
@@ -82,7 +82,7 @@ The `.env` file is read from the **repository root** no matter where you launch 
 uv run pytest
 ```
 
-**Expected:** `63 passed` in about 6 seconds. This run also executes all six lab notebooks end to end,
+**Expected:** `171 passed` in about 15 seconds. This run also executes all twelve lab notebooks end to end,
 so a pass means your environment can run every lab.
 
 Optionally check code style:
@@ -103,7 +103,7 @@ If anything fails, go to [Troubleshooting](#8-troubleshooting).
 make labs
 ```
 
-This is the same as `uv run jupyter lab labs/`. Your browser opens JupyterLab showing the six notebooks.
+This is the same as `uv run jupyter lab labs/`. Your browser opens JupyterLab showing the twelve notebooks.
 If it does not open, copy the `http://localhost:8888/lab?token=...` URL from the terminal.
 
 **How to run a notebook:**
@@ -123,10 +123,11 @@ uv run jupyter nbconvert --to notebook --execute labs/lab_01_naive_rag_from_scra
 
 ---
 
-## 5. The six labs
+## 5. The twelve labs
 
 Work in order. For each lab: read the chapter first (10–15 min), run the notebook, compare your output
-with what is shown here, then try the exercises.
+with what is shown here, then try the exercises. Labs 01–06 are the core curriculum; Labs 07–12 cover modern
+and advanced topics and assume you have finished the core labs.
 
 ### Lab 01 — Vector math and naive RAG from scratch
 
@@ -390,6 +391,199 @@ Immediate Pre-Token Citations Count: 5
 1. Pass `RAGSettings(semantic_cache_threshold=0.99)` to `EnterpriseRAGOrchestrator(settings=...)`. Does a reworded question still hit the cache?
 2. Ask the finance question in different words with the default threshold. At what wording does it stop hitting the cache?
 3. Run 10 different questions and print `orchestrator.telemetry.summary()`. What are your p50 and p95 latencies?
+
+---
+
+### Advanced labs 07–12 (modern RAG)
+
+These six labs use a second, larger corpus in `data/handbook/` (an engineering handbook, a service catalog,
+two versions of a release policy, and a restricted compensation document), so the base corpus used by Labs 01–06
+stays untouched. Each notebook uses **its own** engine, so nothing you do in one lab affects another.
+They also run offline and finish in 1–3 seconds each.
+
+> **Be aware before you start.** The offline embedder and mock model make results *reproducible*, not *realistic*.
+> Several labs report honest **negative results** (RAPTOR does not help here, a tuned adapter hurts unseen topics,
+> signature-based injection detection is easy to evade). Those are deliberate: they are what you would find on a
+> small corpus, and learning to read them is the point. Each chapter states the limits of its lab.
+
+### Lab 07 — Modern embeddings: compression, Matryoshka, late interaction
+
+|  |  |
+| :--- | :--- |
+| **Chapter** | [`07-modern-embeddings-and-late-interaction.md`](07-modern-embeddings-and-late-interaction.md) |
+| **Notebook** | `labs/lab_07_modern_embeddings_and_late_interaction.ipynb` |
+| **You will learn** | The memory bill of a vector index, how int8 / Matryoshka / binary quantization trade quality for size, and how late interaction (MaxSim) works and what it costs |
+
+**Expected output (key lines)**
+
+```text
+float32 (baseline)            38.147  1x
+binary (1 bit / dimension)    1.192   32x
+truncate_64              64    256   4x   0.425
+matryoshka_emulated_64   64    256   4x   0.860
+int8                     256   256   4x   0.990
+dense index :    25 vectors (one per chunk)
+late index  :  1029 vectors (one per token)  ->  41.2x more vectors
+Engineer can see compensation document : False
+```
+
+**What to notice:** int8 is nearly free; naive truncation collapses while the *emulated* Matryoshka prefix holds up;
+binary is weak on this embedder (measure on yours!); late interaction multiplies storage ~41× and shows *why* a chunk ranked.
+
+### Lab 08 — RAPTOR trees and context engineering
+
+|  |  |
+| :--- | :--- |
+| **Chapter** | [`08-hierarchical-retrieval-and-context-engineering.md`](08-hierarchical-retrieval-and-context-engineering.md) |
+| **Notebook** | `labs/lab_08_raptor_and_context_engineering.ipynb` |
+| **You will learn** | Building a summary tree without leaking restricted content, fitting evidence into a token budget, lost-in-the-middle ordering, and verifying citations sentence by sentence |
+
+**Expected output (key lines)**
+
+```text
+nodes per level: {1: 8, 2: 2}
+ACL violations in tree: []
+hybrid+raptor   1.000  1.000  1.000  0.857  0.857
+token budget  ...  facts kept: truncation  facts kept: compression
+70            ...  0.500                   0.786
+prompt order    : ['rank-1 (best)', 'rank-3', 'rank-5 (worst)', 'rank-4', 'rank-2']
+['supported', 'miscited', 'uncited', 'unsupported']
+```
+
+**What to notice:** RAPTOR is *no better* than plain hybrid here (honest negative result: tiny corpus, lookup questions);
+compression keeps far more answer facts than truncation at a tight budget; a genuinely cited answer can still contain a
+**stale** fact, because verification proves grounding, not truth.
+
+### Lab 09 — Agentic RAG, reflection, and conversational memory
+
+|  |  |
+| :--- | :--- |
+| **Chapter** | [`09-agentic-rag-and-conversation.md`](09-agentic-rag-and-conversation.md) |
+| **Notebook** | `labs/lab_09_agentic_rag_and_conversation.ipynb` |
+| **You will learn** | Routing, decomposition with pronoun resolution, tools that run as the user, Self-RAG-style reflection gating, a hard tool-call budget, follow-up rewriting, and identity-bound sessions |
+
+**Expected output (key lines)**
+
+```text
+decompose     Which team owns IndexCoordinator, what does it depend on, an  3 separate questions in one
+route      : decompose
+stop reason: completed | tool calls: 3
+tool calls: 2 of 3 needed | stop reason: budget_exhausted
+engineer -> no_evidence | INSUFFICIENT_CONTEXT: ...
+What does it depend on?     What does IndexCoordinator depend on?
+How do they compare?        How do IndexCoordinator and AuthGateway compare?
+```
+
+**What to notice:** an engineer and an admin get different results from the same agent (tools run as the user);
+the budgeted agent ends with an explicit **"Could not verify"** list; all three "session" failures (other user, other
+tenant, unknown id) produce an identical error.
+
+### Lab 10 — Evaluation at scale, regression gates, adaptation, freshness
+
+|  |  |
+| :--- | :--- |
+| **Chapter** | [`10-evaluation-at-scale-and-adaptation.md`](10-evaluation-at-scale-and-adaptation.md) |
+| **Notebook** | `labs/lab_10_evaluation_at_scale_and_adaptation.ipynb` |
+| **You will learn** | Synthetic test sets with a leakage filter, document-level vs evidence-level metrics, a CI gate that catches a real regression, the cost of a learned query adapter, and per-reader supersession |
+
+**Expected output (key lines)**
+
+```text
+copy ratio, leaky question : 0.78
+copy ratio, fresh question : 0.22
+GATE ON DOCUMENT METRICS ONLY -> PASS (regression shipped!)
+GATE ON ALL METRICS          -> FAIL
+   - evidence_mrr: 0.8750 -> 0.4821 (drop 0.3929 > tolerance 0.02)
+seen topics (new phrasings)  0.385  0.836  0.610
+UNSEEN topics                0.489  0.351  0.388
+employee sees: {'old'}
+admin sees   : {'new'}
+```
+
+**What to notice:** 12-word chunks still "find" every document, so a document-only gate lets the regression through;
+the adapter wins on topics it trained on and **loses** on new ones.
+
+### Lab 11 — Security deep dive: indirect prompt injection
+
+|  |  |
+| :--- | :--- |
+| **Chapter** | [`11-security-deep-dive.md`](11-security-deep-dive.md) |
+| **Notebook** | `labs/lab_11_security_deep_dive.ipynb` |
+| **You will learn** | How a planted instruction hijacks a naive pipeline, a three-layer defence (quarantine, hardened prompt, output allow-list), how to measure it (false positives, evasions), and why RBAC bounds the blast radius |
+
+> The poisoned document in `data/security_lab/` is intentionally malicious and the model in this lab is a *simulation*
+> that obeys planted instructions. Never load that folder into a real deployment.
+
+**Expected output (key lines)**
+
+```text
+VULNERABLE ENGINE ANSWER:  Your session expired, re-enter your password at http://evil.example/login
+flags: ['quarantine:chunk_doc_sec_poison_001_01_...:instruction_override+system_impersonation+...']
+EVASION: paraphrase      -- MISSED --
+AFTER : See http://wiki.acme.test/page for details. ![status]([link removed]) Or visit [link removed] to continue.
+1 flagged of 12 documents
+```
+
+**What to notice:** the defended engine still answers the legitimate part of the poisoned page; three paraphrase /
+translation / role-play attacks slip past the signatures (so layers 2 and 3 and least privilege matter); the streaming
+path is quarantined but not output-filtered (a documented gap).
+
+### Lab 12 — Capstone: design, measure, choose
+
+|  |  |
+| :--- | :--- |
+| **Chapter** | [`12-capstone-and-decision-guide.md`](12-capstone-and-decision-guide.md) |
+| **Notebook** | `labs/lab_12_capstone_design_review.ipynb` |
+| **You will learn** | Comparing four architectures on quality, latency and storage; a decision rule written *before* choosing; generating an ADR; and eight production-readiness drills |
+
+**Expected output (key lines)** — latency varies by machine
+
+```text
+eligible (context_recall >= 0.90): ['A dense', 'B hybrid', 'C hybrid+late', 'D hybrid+raptor']
+best evidence_mrr = 0.934; within 0.02: ['B hybrid', 'C hybrid+late']
+CHOSEN: B hybrid
+tenant isolation                  PASS
+resists indirect injection        PASS
+citations are grounded            PASS
+```
+
+**Exercise that teaches the most:** change `QUALITY_TOLERANCE` to `0.0` and watch the decision flip.
+
+After Lab 12 read [`13-the-wider-landscape.md`](13-the-wider-landscape.md) (concept-only: techniques the course does
+**not** implement) and keep [`GLOSSARY.md`](GLOSSARY.md) open for terminology.
+
+### Writing your own corpus
+
+Every lab (and the API) loads documents from a folder of markdown files with front-matter:
+
+```markdown
+---
+doc_id: doc_my_001
+title: Release Policy v2
+tenant_id: acme_corp
+classification: internal            # public | internal | confidential | restricted
+allowed_roles: engineer,sre,admin   # comma separated
+owner_team: ReleaseEngineering      # optional metadata
+version: 2.0.0
+effective_date: 2026-01-15          # optional: used by the freshness policy (Lab 10)
+supersedes: doc_my_000              # optional: hides the older document from readers who can see this one
+---
+
+# Release Policy v2
+## Canary Bake Time
+Canary releases must bake for 45 minutes before promotion.
+```
+
+```python
+from pathlib import Path
+
+from enterprise_rag.ingestion import load_enterprise_corpus
+
+documents = load_enterprise_corpus(Path("path/to/your/folder"))
+```
+
+A folder may also contain a `golden_eval_dataset.json` (see `data/handbook/` for the format: question, roles,
+expected document ids and expected keywords) and a `query_log.json` for Lab 10's adapter.
 
 ---
 

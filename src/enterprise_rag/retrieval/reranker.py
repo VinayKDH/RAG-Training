@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from enterprise_rag.constants import MMR_LAMBDA_DEFAULT
+from enterprise_rag.constants import MMR_LAMBDA_DEFAULT, STOPWORDS
 from enterprise_rag.domain.models import ScoredChunk
 from enterprise_rag.domain.protocols import Embedder
 from enterprise_rag.indexing.bm25_index import tokenize_lexical
@@ -29,7 +29,9 @@ class CrossInteractionReranker:
             return []
 
         q_tokens = tokenize_lexical(query)
-        q_set = set(q_tokens)
+        # Question words ("which", "what", "does") never appear in answers; counting them as
+        # terms that must match would punish short, natural questions.
+        q_set = {t for t in q_tokens if t not in STOPWORDS}
         q_bigrams = {
             (q_tokens[i], q_tokens[i + 1]) for i in range(len(q_tokens) - 1)
         }

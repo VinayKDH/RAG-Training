@@ -7,8 +7,12 @@ from enterprise_rag.ingestion.chunkers import (
     SemanticBreakpointChunker,
 )
 from enterprise_rag.ingestion.loaders import (
+    handbook_corpus_dir,
     load_enterprise_corpus,
     load_golden_eval_dataset,
+    load_handbook_corpus,
+    load_handbook_golden,
+    load_security_lab_corpus,
     parse_markdown_with_frontmatter,
 )
 from enterprise_rag.ingestion.pipeline import IngestionPipeline
@@ -19,7 +23,11 @@ __all__ = [
     "MarkdownStructureChunker",
     "ParentChildChunker",
     "SemanticBreakpointChunker",
+    "handbook_corpus_dir",
     "load_enterprise_corpus",
     "load_golden_eval_dataset",
+    "load_handbook_corpus",
+    "load_handbook_golden",
+    "load_security_lab_corpus",
     "parse_markdown_with_frontmatter",
 ]

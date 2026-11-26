@@ -1,0 +1,216 @@
+[
+  {
+    "case_id": "eval_hb_001",
+    "question": "What error rate increase triggers an automatic rollback during a canary?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_001"
+    ],
+    "expected_keywords": [
+      "2 percentage points"
+    ],
+    "category": "detail_lookup"
+  },
+  {
+    "case_id": "eval_hb_002",
+    "question": "How often does the on-call rotation hand off and at what time?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_001"
+    ],
+    "expected_keywords": [
+      "Monday",
+      "10:00 UTC"
+    ],
+    "category": "detail_lookup"
+  },
+  {
+    "case_id": "eval_hb_003",
+    "question": "Which PagerDuty policy handles AuthGateway escalations?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_002"
+    ],
+    "expected_keywords": [
+      "PD-ID-07"
+    ],
+    "category": "structured_lookup"
+  },
+  {
+    "case_id": "eval_hb_004",
+    "question": "Which team owns the service that IndexCoordinator depends on?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_002"
+    ],
+    "expected_keywords": [
+      "StorageCore"
+    ],
+    "category": "multi_hop"
+  },
+  {
+    "case_id": "eval_hb_005",
+    "question": "How long are logs kept in cold storage?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_001"
+    ],
+    "expected_keywords": [
+      "400 days"
+    ],
+    "category": "detail_lookup"
+  },
+  {
+    "case_id": "eval_hb_006",
+    "question": "What share of the monthly cloud budget triggers a cost alert?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_001"
+    ],
+    "expected_keywords": [
+      "80 percent"
+    ],
+    "category": "detail_lookup"
+  },
+  {
+    "case_id": "eval_hb_007",
+    "question": "What is the Friday production deployment cutoff time?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_004"
+    ],
+    "expected_keywords": [
+      "12:00"
+    ],
+    "category": "freshness"
+  },
+  {
+    "case_id": "eval_hb_008",
+    "question": "How do I get VPN access as a new hire?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "employee"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_006"
+    ],
+    "expected_keywords": [
+      "IT helpdesk portal"
+    ],
+    "category": "detail_lookup"
+  },
+  {
+    "case_id": "eval_hb_009",
+    "question": "What are the main practices that make deployments safe at Acme?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_001"
+    ],
+    "expected_keywords": [
+      "canary",
+      "rolls back"
+    ],
+    "category": "broad_question"
+  },
+  {
+    "case_id": "eval_hb_010",
+    "question": "What is the base salary band for L5 engineers?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "admin"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_005"
+    ],
+    "expected_keywords": [
+      "175000",
+      "215000"
+    ],
+    "category": "restricted"
+  },
+  {
+    "case_id": "eval_hb_011",
+    "question": "Which services are Tier 1 and what availability do they target?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_002"
+    ],
+    "expected_keywords": [
+      "99.95"
+    ],
+    "category": "structured_lookup"
+  },
+  {
+    "case_id": "eval_hb_012",
+    "question": "When does the December production change freeze start and end?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_001"
+    ],
+    "expected_keywords": [
+      "December 15",
+      "January 5"
+    ],
+    "category": "detail_lookup"
+  },
+  {
+    "case_id": "eval_hb_013",
+    "question": "How many days of paid time off do full-time employees accrue each year?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "employee"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_006"
+    ],
+    "expected_keywords": [
+      "25 days"
+    ],
+    "category": "detail_lookup"
+  },
+  {
+    "case_id": "eval_hb_014",
+    "question": "How quickly must an incident commander be assigned for a SEV-1?",
+    "tenant_id": "acme_corp",
+    "roles": [
+      "engineer"
+    ],
+    "expected_doc_ids": [
+      "doc_hb_001"
+    ],
+    "expected_keywords": [
+      "10 minutes"
+    ],
+    "category": "detail_lookup"
+  }
+]
