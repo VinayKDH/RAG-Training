@@ -30,9 +30,7 @@ class OkapiBM25Index:
 
     def upsert(self, chunks: list[Chunk]) -> None:
         for chunk in chunks:
-            if chunk.chunk_id in self._term_freqs:
-                for old_term in self._term_freqs[chunk.chunk_id]:
-                    self._doc_freq[old_term] -= 1
+            self._forget_chunk(chunk.chunk_id)
 
             tokens = tokenize_lexical(chunk.contextualized_content)
             tf = Counter(tokens)
@@ -42,10 +40,30 @@ class OkapiBM25Index:
             for unique_term in tf:
                 self._doc_freq[unique_term] += 1
 
+        self._refresh_average_length()
+
+    def delete_document(self, doc_id: str) -> None:
+        """Remove every chunk of `doc_id`, keeping document frequencies consistent."""
+        stale_ids = [cid for cid, chunk in self._chunks.items() if chunk.doc_id == doc_id]
+        for cid in stale_ids:
+            self._forget_chunk(cid)
+        if stale_ids:
+            self._refresh_average_length()
+
+    def _forget_chunk(self, chunk_id: str) -> None:
+        term_freq = self._term_freqs.pop(chunk_id, None)
+        if term_freq is None:
+            return
+        for term in term_freq:
+            self._doc_freq[term] -= 1
+            if self._doc_freq[term] <= 0:
+                del self._doc_freq[term]
+        self._chunks.pop(chunk_id, None)
+        self._doc_lengths.pop(chunk_id, None)
+
+    def _refresh_average_length(self) -> None:
         total_docs = len(self._doc_lengths)
-        self._avg_dl = (
-            sum(self._doc_lengths.values()) / total_docs if total_docs > 0 else 1.0
-        )
+        self._avg_dl = sum(self._doc_lengths.values()) / total_docs if total_docs > 0 else 1.0
 
     def search(
         self,

@@ -1,8 +1,8 @@
-"""Strict Pydantic v2 Request & Response DTOs for the Enterprise RAG API."""
+"""Strict Pydantic v2 request/response DTOs for the core RAG API."""
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from enterprise_rag.constants import (
     CLASSIFICATION_INTERNAL,
@@ -41,6 +41,8 @@ class QueryRequest(BaseModel):
 
 
 class CitationDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     chunk_id: str
     doc_id: str
     title: str
@@ -49,7 +51,24 @@ class CitationDTO(BaseModel):
     excerpt: str
 
 
+class RetrievedChunkDTO(BaseModel):
+    """One chunk that reached the generator (already RBAC-filtered)."""
+
+    chunk_id: str
+    doc_id: str
+    title: str
+    section_path: str
+    channel: str
+    score: float
+    dense_score: float
+    sparse_score: float
+    rerank_score: float | None
+    excerpt: str
+
+
 class SpanDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     name: str
     duration_ms: float
     attributes: dict[str, Any]
@@ -60,6 +79,7 @@ class QueryResponse(BaseModel):
     sanitized_query: str
     answer: str
     citations: list[CitationDTO]
+    retrieved: list[RetrievedChunkDTO]
     cache_hit: bool
     crag_status: str
     rewritten_queries: list[str]

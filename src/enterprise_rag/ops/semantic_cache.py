@@ -96,6 +96,10 @@ class TenantIsolatedSemanticCache:
             )
         )
 
+    def invalidate(self) -> None:
+        """Drop all cached answers (knowledge changed) while keeping hit/miss statistics."""
+        self._partitions.clear()
+
     def clear(self) -> None:
         self._partitions.clear()
         self._hits = 0

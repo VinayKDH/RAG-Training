@@ -71,6 +71,10 @@ class VectorRepository(Protocol):
         """Return top-K authorized chunks scored by cosine similarity."""
         ...
 
+    def delete_document(self, doc_id: str) -> None:
+        """Remove every chunk belonging to `doc_id` (no-op when unknown)."""
+        ...
+
     def count(self) -> int:
         """Total indexed chunks across tenants."""
         ...

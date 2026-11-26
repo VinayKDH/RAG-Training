@@ -113,5 +113,17 @@ class QdrantVectorStore:
             )
         return results
 
+    def delete_document(self, doc_id: str) -> None:
+        from qdrant_client.models import FieldCondition, Filter, FilterSelector, MatchValue
+
+        self._client.delete(
+            collection_name=self._collection,
+            points_selector=FilterSelector(
+                filter=Filter(
+                    must=[FieldCondition(key="doc_id", match=MatchValue(value=doc_id))]
+                )
+            ),
+        )
+
     def count(self) -> int:
         return int(self._client.count(collection_name=self._collection).count)

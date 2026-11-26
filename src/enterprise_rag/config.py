@@ -9,6 +9,7 @@ from enterprise_rag.constants import (
     DEFAULT_CHUNK_OVERLAP_TOKENS,
     DEFAULT_CHUNK_SIZE_TOKENS,
     DEFAULT_ENCODING,
+    DEFAULT_LAB_MODE,
     DEFAULT_OLLAMA_BASE_URL,
     DEFAULT_OLLAMA_CHAT_MODEL,
     DEFAULT_OLLAMA_EMBEDDING_MODEL,
@@ -66,6 +67,10 @@ class RAGSettings(BaseSettings):
     chunk_overlap_tokens: int = Field(default=DEFAULT_CHUNK_OVERLAP_TOKENS)
     top_k_candidates: int = Field(default=DEFAULT_TOP_K_CANDIDATES)
     top_k_final: int = Field(default=DEFAULT_TOP_K_FINAL)
+
+    # Learner sandbox: mounts /ui and /v1/lab/*. Trusts client-chosen identity headers, so it
+    # must be disabled for any real deployment (RAG_LAB_MODE=false).
+    lab_mode: bool = Field(default=DEFAULT_LAB_MODE)
 
     otel_enabled: bool = Field(default=False)
     otel_endpoint: str = Field(default=DEFAULT_OTEL_ENDPOINT)

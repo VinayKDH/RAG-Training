@@ -1,6 +1,12 @@
-"""Enterprise GraphRAG: Entity-Relation Knowledge Graph + Pure-NumPy Personalized PageRank."""
+"""Enterprise GraphRAG: access-controlled entity graph + pure-NumPy Personalized PageRank.
+
+Security invariant: every graph query runs on the *authorized subgraph* of the caller. A node
+or edge is visible only if at least one chunk that supports it is readable by the caller, so
+entity names from restricted documents can never leak through graph traversal.
+"""
 
 import re
+from dataclasses import dataclass
 
 import networkx as nx
 import numpy as np
@@ -10,6 +16,8 @@ from enterprise_rag.constants import (
     GRAPH_PPR_ALPHA,
     GRAPH_PPR_MAX_ITER,
     GRAPH_PPR_TOLERANCE,
+    GRAPH_RELATION_DEFAULT,
+    GRAPH_RELATION_TRIGGERS,
     GRAPH_TOP_ENTITIES_LIMIT,
 )
 from enterprise_rag.domain.models import Chunk, ScoredChunk, UserPrincipal
@@ -19,16 +27,8 @@ from enterprise_rag.security.rbac import RBACPolicyEngine
 _ENTITY_PATTERN = re.compile(
     r"`([A-Za-z0-9_\-\.]+)`|\b([A-Z][a-z]+(?:[A-Z][a-z0-9]+)+)\b|\b([A-Z]{2,}(?:[-_][A-Z0-9]+)+)\b"
 )
-_RELATION_TRIGGERS: tuple[tuple[str, str], ...] = (
-    ("depends on", "DEPENDS_ON"),
-    ("owns", "OWNS"),
-    ("owned by", "OWNED_BY"),
-    ("escalates incidents to", "ESCALATES_TO"),
-    ("escalations", "ESCALATES_TO"),
-    ("emits settlement events to", "EMITS_TO"),
-    ("consumes from", "CONSUMES_FROM"),
-    ("page", "PAGES"),
-)
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
+_ENTITY_BOUNDARY_TEMPLATE = r"(?<![a-z0-9_\-]){entity}(?![a-z0-9_\-])"
 
 
 def extract_entities(text: str) -> list[str]:
@@ -62,15 +62,14 @@ def compute_personalized_pagerank(
 
     node_idx = {node: idx for idx, node in enumerate(nodes)}
     teleport = np.zeros(n, dtype=np.float64)
-    seed_set = set(seed_nodes)
-    for s in seed_set:
+    for s in set(seed_nodes):
         if s in node_idx:
             teleport[node_idx[s]] = 1.0
     if teleport.sum() == 0.0:
         return {}
     teleport /= teleport.sum()
 
-    # Build row-stochastic transition matrix P (handling dangling nodes via teleport)
+    # Build symmetric weighted adjacency; dangling mass is redistributed via teleport
     adj = np.zeros((n, n), dtype=np.float64)
     for u, v, data in graph.edges(data=True):
         w = float(data.get("weight", 1.0))
@@ -83,16 +82,8 @@ def compute_personalized_pagerank(
 
     for _ in range(max_iter):
         dangling_mass = float(pi[row_sums == 0.0].sum())
-        safe_probs = np.divide(
-            pi,
-            row_sums,
-            out=np.zeros_like(pi),
-            where=row_sums > 0.0,
-        )
-        next_pi = (
-            (1.0 - alpha) * teleport
-            + alpha * (adj.T @ safe_probs + dangling_mass * teleport)
-        )
+        safe_probs = np.divide(pi, row_sums, out=np.zeros_like(pi), where=row_sums > 0.0)
+        next_pi = (1.0 - alpha) * teleport + alpha * (adj.T @ safe_probs + dangling_mass * teleport)
         if float(np.abs(next_pi - pi).sum()) < tol:
             pi = next_pi
             break
@@ -101,50 +92,150 @@ def compute_personalized_pagerank(
     return {nodes[i]: float(pi[i]) for i in range(n)}
 
 
+@dataclass(frozen=True)
+class _EdgeEvidence:
+    """How often (and with which relation) one chunk supports one graph edge."""
+
+    count: int
+    relation: str
+
+
+@dataclass(frozen=True)
+class GraphNodeView:
+    entity_id: str
+    label: str
+    score: float
+    is_seed: bool
+    degree: int
+
+
+@dataclass(frozen=True)
+class GraphEdgeView:
+    source: str
+    target: str
+    relation: str
+    weight: float
+
+
+@dataclass(frozen=True)
+class GraphView:
+    nodes: list[GraphNodeView]
+    edges: list[GraphEdgeView]
+    seeds: list[str]
+
+
 class EnterpriseGraphRAG:
-    """Property/Entity Knowledge Graph indexing co-occurrence and typed dependency edges,
-    with RBAC-aware Personalized PageRank (PPR) multi-hop retrieval.
-    """
+    """Entity knowledge graph with chunk-level provenance and RBAC-aware PPR retrieval."""
 
     def __init__(self) -> None:
         self._graph = nx.Graph()
-        self._entity_to_chunks: dict[str, list[Chunk]] = {}
+        self._chunks: dict[str, Chunk] = {}
+        self._entity_chunk_ids: dict[str, set[str]] = {}
         self._canonical_name: dict[str, str] = {}
 
     @property
     def graph(self) -> nx.Graph:
+        """The full, unfiltered graph. For diagnostics only; never expose it to callers."""
         return self._graph
+
+    # ------------------------------------------------------------------ indexing
 
     def index_chunks(self, chunks: list[Chunk]) -> None:
         for chunk in chunks:
-            sentences = re.split(r"(?<=[.!?])\s+|\n+", chunk.content)
-            chunk_entities = extract_entities(chunk.content)
-            for ent in chunk_entities:
+            self._chunks[chunk.chunk_id] = chunk
+            for ent in extract_entities(chunk.content):
                 key = ent.lower()
                 self._canonical_name.setdefault(key, ent)
-                self._graph.add_node(key, label=self._canonical_name[key])
-                bucket = self._entity_to_chunks.setdefault(key, [])
-                if all(existing.chunk_id != chunk.chunk_id for existing in bucket):
-                    bucket.append(chunk)
+                self._graph.add_node(key)
+                self._entity_chunk_ids.setdefault(key, set()).add(chunk.chunk_id)
 
-            for sentence in sentences:
-                sent_entities = [e.lower() for e in extract_entities(sentence)]
-                if len(sent_entities) < 2:
+            for sentence in _SENTENCE_SPLIT.split(chunk.content):
+                self._index_sentence(sentence, chunk.chunk_id)
+
+    def _index_sentence(self, sentence: str, chunk_id: str) -> None:
+        entities = [e.lower() for e in extract_entities(sentence)]
+        if len(entities) < 2:
+            return
+        lowered = sentence.lower()
+        relation = GRAPH_RELATION_DEFAULT
+        for phrase, label in GRAPH_RELATION_TRIGGERS:
+            if phrase in lowered:
+                relation = label
+                break
+        for i, u in enumerate(entities):
+            for v in entities[i + 1 :]:
+                if u == v:
                     continue
-                lower_sent = sentence.lower()
-                relation = "CO_OCCURS_WITH"
-                for phrase, rel_label in _RELATION_TRIGGERS:
-                    if phrase in lower_sent:
-                        relation = rel_label
-                        break
-                for i in range(len(sent_entities)):
-                    for j in range(i + 1, len(sent_entities)):
-                        u, v = sent_entities[i], sent_entities[j]
-                        if u != v:
-                            prev_w = (
-                                self._graph[u][v]["weight"] if self._graph.has_edge(u, v) else 0.0
-                            )
-                            self._graph.add_edge(u, v, relation=relation, weight=prev_w + 1.0)
+                if not self._graph.has_edge(u, v):
+                    self._graph.add_edge(u, v, evidence={})
+                evidence: dict[str, _EdgeEvidence] = self._graph[u][v]["evidence"]
+                previous = evidence.get(chunk_id)
+                evidence[chunk_id] = _EdgeEvidence(
+                    count=(previous.count if previous else 0) + 1, relation=relation
+                )
+
+    def remove_document(self, doc_id: str) -> None:
+        """Forget everything contributed by `doc_id` (used when a document is re-ingested)."""
+        stale_ids = {cid for cid, chunk in self._chunks.items() if chunk.doc_id == doc_id}
+        if not stale_ids:
+            return
+        for cid in stale_ids:
+            del self._chunks[cid]
+
+        for entity in list(self._entity_chunk_ids):
+            self._entity_chunk_ids[entity] -= stale_ids
+            if not self._entity_chunk_ids[entity]:
+                del self._entity_chunk_ids[entity]
+                self._canonical_name.pop(entity, None)
+                if self._graph.has_node(entity):
+                    self._graph.remove_node(entity)
+
+        for u, v, data in list(self._graph.edges(data=True)):
+            evidence: dict[str, _EdgeEvidence] = data["evidence"]
+            for cid in stale_ids & evidence.keys():
+                del evidence[cid]
+            if not evidence:
+                self._graph.remove_edge(u, v)
+
+    # ------------------------------------------------------------ authorization
+
+    def authorized_subgraph(self, principal: UserPrincipal) -> nx.Graph:
+        """Weighted graph containing only entities/edges backed by chunks the caller may read."""
+        readable = {
+            cid
+            for cid, chunk in self._chunks.items()
+            if RBACPolicyEngine.is_authorized(principal, chunk.acl)
+        }
+        visible = nx.Graph()
+        for entity, chunk_ids in self._entity_chunk_ids.items():
+            if chunk_ids & readable:
+                visible.add_node(entity, label=self._canonical_name.get(entity, entity))
+
+        for u, v, data in self._graph.edges(data=True):
+            if u not in visible or v not in visible:
+                continue
+            support = [ev for cid, ev in data["evidence"].items() if cid in readable]
+            if not support:
+                continue
+            specific = next((e.relation for e in support if e.relation != GRAPH_RELATION_DEFAULT), None)
+            visible.add_edge(
+                u,
+                v,
+                weight=float(sum(e.count for e in support)),
+                relation=specific or GRAPH_RELATION_DEFAULT,
+            )
+        return visible
+
+    @staticmethod
+    def _find_seeds(graph: nx.Graph, query: str) -> list[str]:
+        lowered = query.lower()
+        return [
+            node
+            for node in graph.nodes
+            if re.search(_ENTITY_BOUNDARY_TEMPLATE.format(entity=re.escape(node)), lowered)
+        ]
+
+    # ----------------------------------------------------------------- retrieval
 
     def retrieve_graph_context(
         self,
@@ -153,25 +244,16 @@ class EnterpriseGraphRAG:
         max_hops: int = GRAPH_MAX_HOPS,
         top_k: int = 4,
     ) -> tuple[list[ScoredChunk], list[str]]:
-        if self._graph.number_of_nodes() == 0:
-            return [], []
-
-        lower_query = query.lower()
-        seed_nodes = [node for node in self._graph.nodes if node in lower_query]
+        visible = self.authorized_subgraph(principal)
+        seed_nodes = self._find_seeds(visible, query)
         if not seed_nodes:
             return [], []
 
-        ppr_scores = compute_personalized_pagerank(
-            self._graph,
-            seed_nodes=seed_nodes,
-            alpha=GRAPH_PPR_ALPHA,
-        )
+        ppr_scores = compute_personalized_pagerank(visible, seed_nodes=seed_nodes)
 
-        # Restrict to <= max_hops ego neighborhood of seed entities
         reachable: set[str] = set()
         for seed in seed_nodes:
-            ego = nx.ego_graph(self._graph, seed, radius=max_hops)
-            reachable.update(ego.nodes)
+            reachable.update(nx.ego_graph(visible, seed, radius=max_hops).nodes)
 
         ranked_entities = sorted(
             (n for n in reachable if ppr_scores.get(n, 0.0) > 0.0),
@@ -180,24 +262,44 @@ class EnterpriseGraphRAG:
         )[:GRAPH_TOP_ENTITIES_LIMIT]
 
         chunk_scores: dict[str, float] = {}
-        chunk_lookup: dict[str, Chunk] = {}
+        for entity in ranked_entities:
+            for cid in self._entity_chunk_ids.get(entity, ()):
+                chunk = self._chunks[cid]
+                if RBACPolicyEngine.is_authorized(principal, chunk.acl):
+                    chunk_scores[cid] = chunk_scores.get(cid, 0.0) + ppr_scores[entity]
 
-        for ent in ranked_entities:
-            ent_score = ppr_scores[ent]
-            for chunk in self._entity_to_chunks.get(ent, []):
-                if not RBACPolicyEngine.is_authorized(principal, chunk.acl):
-                    continue
-                chunk_lookup[chunk.chunk_id] = chunk
-                chunk_scores[chunk.chunk_id] = chunk_scores.get(chunk.chunk_id, 0.0) + ent_score
+        results = sorted(
+            (
+                ScoredChunk(chunk=self._chunks[cid], score=score, channel="graph_ppr")
+                for cid, score in chunk_scores.items()
+            ),
+            key=lambda item: item.score,
+            reverse=True,
+        )
+        labels = [visible.nodes[e]["label"] for e in ranked_entities]
+        return results[:top_k], labels
 
-        results = [
-            ScoredChunk(
-                chunk=chunk_lookup[cid],
-                score=score,
-                channel="graph_ppr",
+    # ---------------------------------------------------------------- visual API
+
+    def export_view(self, principal: UserPrincipal, query: str | None = None) -> GraphView:
+        """Authorized graph for visualization; node scores are PPR values when a query is given."""
+        visible = self.authorized_subgraph(principal)
+        seeds = self._find_seeds(visible, query) if query else []
+        scores = compute_personalized_pagerank(visible, seeds) if seeds else {}
+        top_score = max(scores.values(), default=0.0)
+
+        nodes = [
+            GraphNodeView(
+                entity_id=node,
+                label=visible.nodes[node]["label"],
+                score=round(scores.get(node, 0.0) / top_score, 4) if top_score > 0.0 else 0.0,
+                is_seed=node in seeds,
+                degree=int(visible.degree(node)),
             )
-            for cid, score in chunk_scores.items()
+            for node in visible.nodes
         ]
-        results.sort(key=lambda item: item.score, reverse=True)
-        display_entities = [self._canonical_name.get(e, e) for e in ranked_entities]
-        return results[:top_k], display_entities
+        edges = [
+            GraphEdgeView(source=u, target=v, relation=d["relation"], weight=d["weight"])
+            for u, v, d in visible.edges(data=True)
+        ]
+        return GraphView(nodes=nodes, edges=edges, seeds=seeds)

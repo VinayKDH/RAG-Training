@@ -9,6 +9,7 @@ MARKDOWN_GLOB_PATTERN: str = "*.md"
 FRONTMATTER_DELIMITER: str = "---"
 DEFAULT_ENCODING: str = "utf-8"
 ENV_FILE_NAME: str = ".env"
+DEFAULT_LAB_MODE: bool = True
 
 # Chunking hyperparameters
 DEFAULT_CHUNK_SIZE_TOKENS: int = 120
@@ -42,6 +43,18 @@ GRAPH_PPR_MAX_ITER: int = 50
 GRAPH_PPR_TOLERANCE: float = 1e-6
 GRAPH_MAX_HOPS: int = 2
 GRAPH_TOP_ENTITIES_LIMIT: int = 8
+GRAPH_RELATION_DEFAULT: str = "CO_OCCURS_WITH"
+# (trigger phrase found in a sentence, relation label) — first match wins
+GRAPH_RELATION_TRIGGERS: tuple[tuple[str, str], ...] = (
+    ("depends on", "DEPENDS_ON"),
+    ("owns", "OWNS"),
+    ("owned by", "OWNED_BY"),
+    ("escalates incidents to", "ESCALATES_TO"),
+    ("escalations", "ESCALATES_TO"),
+    ("emits settlement events to", "EMITS_TO"),
+    ("consumes from", "CONSUMES_FROM"),
+    ("page", "PAGES"),
+)
 
 # Semantic Cache constants
 SEMANTIC_CACHE_SIMILARITY_THRESHOLD: float = 0.92

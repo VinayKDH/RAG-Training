@@ -2,6 +2,7 @@
 
 from enterprise_rag.constants.defaults import *
 from enterprise_rag.constants.http import *
+from enterprise_rag.constants.lab import *
 from enterprise_rag.constants.models import *
 from enterprise_rag.constants.prompts import *
 from enterprise_rag.constants.security import *

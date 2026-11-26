@@ -21,6 +21,29 @@ ROUTE_QUERY_STREAM: str = "/v1/query/stream"
 ROUTE_EVALUATE: str = "/v1/evaluate"
 ROUTE_METRICS: str = "/v1/metrics"
 
+# Learner-lab routes (only mounted when RAG_LAB_MODE is enabled)
+ROUTE_LAB_PREFIX: str = "/v1/lab"
+ROUTE_LAB_CONFIG: str = "/config"
+ROUTE_LAB_DOCUMENTS: str = "/documents"
+ROUTE_LAB_DOCUMENT_DETAIL: str = "/documents/{doc_id}"
+ROUTE_LAB_COMPARE: str = "/compare"
+ROUTE_LAB_CHUNK_PREVIEW: str = "/chunk-preview"
+ROUTE_LAB_GRAPH: str = "/graph"
+ROUTE_LAB_ACCESS_MATRIX: str = "/access-matrix"
+
+# Static learner UI
+UI_MOUNT_PATH: str = "/ui"
+UI_STATIC_DIR_NAME: str = "web"
+UI_INDEX_FILE: str = "index.html"
+HTTP_STATUS_UNPROCESSABLE: int = 422
+ERROR_LAB_DISABLED: str = "Lab mode is disabled."
+ERROR_DOCUMENT_NOT_FOUND: str = "Document not found."
+ERROR_UNKNOWN_CHUNKER: str = "Unknown chunker."
+ERROR_PREVIEW_SOURCE: str = "Provide exactly one of 'text' or 'doc_id'."
+ERROR_TENANT_MISMATCH: str = "Documents may only be written to the caller's own tenant."
+TAG_CORE: str = "core"
+TAG_LAB: str = "lab"
+
 # Server-Sent Events (SSE) constants
 SSE_MEDIA_TYPE: str = "text/event-stream"
 SSE_EVENT_CITATIONS: str = "citations"

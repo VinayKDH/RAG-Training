@@ -34,6 +34,7 @@ from enterprise_rag.domain.protocols import ChunkingStrategy, VectorRepository
 from enterprise_rag.indexing.bm25_index import OkapiBM25Index
 from enterprise_rag.indexing.in_memory_store import InMemoryVectorStore
 from enterprise_rag.indexing.qdrant_store import QdrantVectorStore
+from enterprise_rag.ingestion.catalog import DocumentCatalog
 from enterprise_rag.ingestion.chunkers import ParentChildChunker
 from enterprise_rag.ingestion.pipeline import IngestionPipeline
 from enterprise_rag.ops.semantic_cache import TenantIsolatedSemanticCache
@@ -79,7 +80,9 @@ class EnterpriseRAGOrchestrator:
             vector_store=self.vector_store,
             bm25_index=self.bm25_index,
             guardrails=self.guardrails,
+            on_document_replaced=self._forget_document,
         )
+        self.catalog = DocumentCatalog()
         self.hybrid_retriever = HybridRetriever(
             embedder=self.embedder,
             vector_store=self.vector_store,
@@ -95,7 +98,18 @@ class EnterpriseRAGOrchestrator:
         chunks = self.ingestion_pipeline.ingest_documents(documents, force=force)
         if chunks:
             self.graph_rag.index_chunks(chunks)
+            changed_ids = {c.doc_id for c in chunks}
+            for document in documents:
+                if document.doc_id in changed_ids:
+                    sanitized_body, _ = self.guardrails.redact_pii(document.content)
+                    self.catalog.register(document, sanitized_body, chunks)
+            # Knowledge changed: cached answers may now be stale or over-permissive.
+            self.cache.invalidate()
         return len(chunks)
+
+    def _forget_document(self, doc_id: str) -> None:
+        """Drop derived state of a document that is about to be re-indexed."""
+        self.graph_rag.remove_document(doc_id)
 
     @staticmethod
     def _format_context_and_citations(

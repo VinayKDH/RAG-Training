@@ -48,6 +48,12 @@ class InMemoryVectorStore:
             for i in top_indices
         ]
 
+    def delete_document(self, doc_id: str) -> None:
+        stale_ids = [cid for cid, chunk in self._chunks_by_id.items() if chunk.doc_id == doc_id]
+        for cid in stale_ids:
+            del self._chunks_by_id[cid]
+            del self._vectors_by_id[cid]
+
     def get_vector(self, chunk_id: str) -> NDArray[np.float32] | None:
         return self._vectors_by_id.get(chunk_id)
 
