@@ -95,6 +95,10 @@ LAB_PERSONAS: tuple[dict[str, object], ...] = (
 LAB_VIEW_ASK: str = "ask"
 LAB_VIEW_COMPARE: str = "compare"
 LAB_VIEW_GRAPH: str = "graph"
+LAB_VIEW_EMBEDDINGS: str = "embeddings"
+LAB_VIEW_CONTEXT: str = "context"
+LAB_VIEW_AGENT: str = "agent"
+LAB_VIEW_SECURITY: str = "security"
 
 # Guided lessons: each step pre-fills a view with a persona and a question.
 LAB_TOUR_STEPS: tuple[dict[str, str], ...] = (
@@ -171,6 +175,50 @@ LAB_TOUR_STEPS: tuple[dict[str, str], ...] = (
         "persona_id": PERSONA_ID_ADMIN,
         "question": "What is the CEO's favourite colour?",
         "lesson": "Corrective RAG refuses to guess when retrieved evidence is not relevant enough.",
+    },
+    {
+        "step_id": "late_interaction",
+        "title": "8. Late interaction: match token by token",
+        "view": LAB_VIEW_EMBEDDINGS,
+        "persona_id": PERSONA_ID_ENGINEER,
+        "question": "canary release bake time",
+        "lesson": (
+            "A multi-vector index keeps one vector per token. The match table shows which "
+            "document word each query word latched onto, at the price of far more stored vectors."
+        ),
+    },
+    {
+        "step_id": "context_budget",
+        "title": "9. Context budget: compress, do not truncate",
+        "view": LAB_VIEW_CONTEXT,
+        "persona_id": PERSONA_ID_ENGINEER,
+        "question": "How long must Tier 1 canary releases bake?",
+        "lesson": (
+            "Lower the token budget. Truncation drops whole chunks; extractive compression keeps "
+            "the relevant sentences of every chunk, and the verifier checks each citation."
+        ),
+    },
+    {
+        "step_id": "agentic",
+        "title": "10. Agentic RAG under a hard tool budget",
+        "view": LAB_VIEW_AGENT,
+        "persona_id": PERSONA_ID_ENGINEER,
+        "question": "Who owns IndexCoordinator and what does it depend on?",
+        "lesson": (
+            "The agent routes, decomposes, calls tools and reflects on each observation. "
+            "Shrink the budget to watch it stop safely instead of looping."
+        ),
+    },
+    {
+        "step_id": "indirect_injection",
+        "title": "11. A poisoned document and the context shield",
+        "view": LAB_VIEW_SECURITY,
+        "persona_id": PERSONA_ID_ENGINEER,
+        "question": "What is the payments sandbox endpoint and request timeout?",
+        "lesson": (
+            "The attack arrives inside retrieved data, not the user prompt. Compare the undefended "
+            "pipeline with the shielded one, then try the scanner evasions it still misses."
+        ),
     },
 )
 

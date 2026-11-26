@@ -2,8 +2,15 @@
 
 from dataclasses import asdict
 
+from apps.api.schemas.advanced import (
+    AgentCitationDTO,
+    AgentResponse,
+    AgentStepDTO,
+    ReflectionDTO,
+)
 from apps.api.schemas.core import CitationDTO, QueryResponse, RetrievedChunkDTO, SpanDTO
 from apps.api.schemas.lab import DocumentDetailDTO, DocumentSummaryDTO
+from enterprise_rag.agentic.controller import AgentRun
 from enterprise_rag.constants import LAB_EXCERPT_CHARS
 from enterprise_rag.domain.models import RAGResponse, ScoredChunk
 from enterprise_rag.ingestion.catalog import DocumentRecord
@@ -57,3 +64,28 @@ def to_document_summary(record: DocumentRecord) -> DocumentSummaryDTO:
 
 def to_document_detail(record: DocumentRecord) -> DocumentDetailDTO:
     return DocumentDetailDTO(**to_document_summary(record).model_dump(), content=record.content)
+
+
+def to_agent_response(run: AgentRun, max_tool_calls: int) -> AgentResponse:
+    return AgentResponse(
+        question=run.question,
+        route=run.plan.route,
+        route_reason=run.plan.reason,
+        sub_questions=run.sub_questions,
+        steps=[
+            AgentStepDTO(
+                index=step.index,
+                tool=step.tool,
+                argument=step.argument,
+                observation=step.observation,
+                ok=step.ok,
+                reflection=ReflectionDTO.model_validate(step.reflection) if step.reflection else None,
+            )
+            for step in run.steps
+        ],
+        tool_calls=run.tool_calls,
+        max_tool_calls=max_tool_calls,
+        answer=run.answer,
+        citations=[AgentCitationDTO.model_validate(c) for c in run.citations],
+        stop_reason=run.stop_reason,
+    )

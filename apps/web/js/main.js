@@ -3,15 +3,42 @@ import { ApiClient } from './core/api.js';
 import { h, append, replace } from './core/dom.js';
 import { createStore } from './core/store.js';
 import { errorNotice, spinner } from './components/ui.js';
+import * as agent from './views/agent.js';
 import * as ask from './views/ask.js';
+import * as capstone from './views/capstone.js';
+import * as chat from './views/chat.js';
 import * as chunking from './views/chunking.js';
 import * as compare from './views/compare.js';
+import * as context from './views/context.js';
 import * as documents from './views/documents.js';
+import * as embeddings from './views/embeddings.js';
+import * as evalgate from './views/evalgate.js';
 import * as evaluation from './views/evaluation.js';
+import * as freshness from './views/freshness.js';
 import * as graph from './views/graph.js';
+import * as raptor from './views/raptor.js';
+import * as security from './views/security.js';
 import * as tour from './views/tour.js';
 
-const VIEW_MODULES = { tour, ask, compare, chunking, graph, documents, evaluation };
+// Keys must match the ids in NAV_ITEMS (constants.js).
+const VIEW_MODULES = {
+  tour,
+  ask,
+  compare,
+  chunking,
+  graph,
+  documents,
+  evaluation,
+  embeddings,
+  context,
+  raptor,
+  agent,
+  chat,
+  evalgate,
+  freshness,
+  security,
+  capstone,
+};
 
 const viewEl = document.getElementById('view');
 const navEl = document.getElementById('nav');
@@ -65,17 +92,24 @@ function currentViewId() {
   return NAV_ITEMS.some((item) => item.id === id) ? id : DEFAULT_VIEW_ID;
 }
 
+function navLink(item, active) {
+  return h(
+    'a',
+    { href: `#/${item.id}`, class: `nav-link${item.id === active ? ' nav-link-active' : ''}`, 'aria-current': item.id === active ? 'page' : null },
+    h('span', { class: 'nav-label' }, item.label),
+    h('span', { class: 'nav-hint' }, item.hint),
+  );
+}
+
 function renderNav() {
   const active = currentViewId();
-  replace(navEl, 
-    NAV_ITEMS.map((item) =>
-      h(
-        'a',
-        { href: `#/${item.id}`, class: `nav-link${item.id === active ? ' nav-link-active' : ''}`, 'aria-current': item.id === active ? 'page' : null },
-        h('span', { class: 'nav-label' }, item.label),
-        h('span', { class: 'nav-hint' }, item.hint),
-      ),
-    ),
+  const groups = [...new Set(NAV_ITEMS.map((item) => item.group))];
+  replace(
+    navEl,
+    groups.map((group) => [
+      h('div', { class: 'nav-group' }, group),
+      NAV_ITEMS.filter((item) => item.group === group).map((item) => navLink(item, active)),
+    ]),
   );
 }
 

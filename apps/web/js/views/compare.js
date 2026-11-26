@@ -1,10 +1,9 @@
-import { API, COMPARE_DEFAULTS, LATENCY_DECIMALS, SCORE_DECIMALS } from '../constants.js';
+import { API, COMPARE_DEFAULTS, LATENCY_DECIMALS } from '../constants.js';
 import { h, append, formatNumber, replace } from '../core/dom.js';
+import { hitList } from '../components/hits.js';
 import {
   badge,
   createDocColorizer,
-  docChip,
-  emptyState,
   errorNotice,
   field,
   pageHeader,
@@ -90,21 +89,7 @@ export function mount(container, ctx) {
             { class: 'lane' },
             h('header', { class: 'lane-head' }, h('h3', null, lane.label), badge(`${formatNumber(lane.latency_ms, LATENCY_DECIMALS)} ms`, 'neutral')),
             h('p', { class: 'lane-desc' }, lane.description),
-            lane.hits.length
-              ? h(
-                  'ol',
-                  { class: 'hit-list' },
-                  lane.hits.map((hit) =>
-                    h(
-                      'li',
-                      { class: 'hit', style: { '--doc-color': colorOf(hit.doc_id) } },
-                      h('div', { class: 'hit-top' }, h('span', { class: 'hit-rank' }, `#${hit.rank}`), docChip(hit.doc_id, colorOf), h('span', { class: 'num' }, formatNumber(hit.score, SCORE_DECIMALS))),
-                      h('div', { class: 'hit-title' }, hit.section_path),
-                      h('p', { class: 'hit-excerpt' }, hit.excerpt),
-                    ),
-                  ),
-                )
-              : emptyState('No results in this lane.'),
+            hitList(lane.hits, colorOf, { empty: 'No results in this lane.' }),
           ),
         ),
       ),

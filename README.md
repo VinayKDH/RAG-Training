@@ -62,9 +62,9 @@ Not using uv? Run `python3.12 -m venv .venv && source .venv/bin/activate && pip 
 | Offline mock embedder + LLM, all labs, all tests | Working |
 | Qdrant vector store | Working (adapter tested in-process; not yet against the Docker container) |
 | OpenAI / Anthropic / Ollama adapters | Code present, not yet run against a real service |
-| Interactive web UI (`/ui`) | Working, vanilla JS, no build step. Sandbox only: see `RAG_LAB_MODE` in the lab guide |
+| Interactive web UI (`/ui`) | Working, vanilla JS, no build step, 15 pages covering labs 01–12. Sandbox only: see `RAG_LAB_MODE` in the lab guide |
 | Advanced modules (late interaction, RAPTOR, agentic RAG, conversation, adapter, freshness, context shield) | Working and tested offline; the LLM-based variants (`LLMSummarizer`, `LLMQuestionWriter`) and all heuristics have **not** been run against a real LLM |
-| Web UI pages for the advanced modules | **Not implemented** (library and notebooks only) |
+| Web UI pages for the advanced modules | Working: late interaction, context, RAPTOR, agentic, conversational, ablation gate, freshness, injection lab, capstone |
 | Chapter 13 techniques (CAG, multimodal retrieval, SPLADE, text-to-SQL, ...) | **Concept-only**; not implemented or measured |
 | Redis semantic cache, OpenTelemetry/Phoenix export | **Not implemented** (the cache is in-memory and spans are returned in API responses only) |
 | PostgreSQL `pgvector` | Reference schema only (`infra/postgres/init_pgvector.sql`) |

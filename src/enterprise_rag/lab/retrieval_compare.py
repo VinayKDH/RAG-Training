@@ -48,7 +48,7 @@ class ComparisonResult:
     lanes: list[LaneResult]
 
 
-def _to_hits(scored: list[ScoredChunk]) -> list[RankedHit]:
+def to_ranked_hits(scored: list[ScoredChunk]) -> list[RankedHit]:
     return [
         RankedHit(
             rank=position,
@@ -133,7 +133,7 @@ class RetrievalComparator:
                     label=meta["label"],
                     description=meta["description"],
                     latency_ms=elapsed,
-                    hits=_to_hits(scored),
+                    hits=to_ranked_hits(scored),
                 )
             )
         return ComparisonResult(

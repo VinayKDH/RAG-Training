@@ -18,6 +18,7 @@ from enterprise_rag.constants import (
 )
 from enterprise_rag.ingestion import load_enterprise_corpus
 from enterprise_rag.lab import ChunkingExplorer, RetrievalComparator
+from enterprise_rag.lab.advanced import AdvancedWorkbench
 
 
 @lru_cache(maxsize=1)
@@ -75,3 +76,12 @@ def get_chunking_explorer(orchestrator: OrchestratorDep) -> ChunkingExplorer:
 
 ComparatorDep = Annotated[RetrievalComparator, Depends(get_retrieval_comparator)]
 ExplorerDep = Annotated[ChunkingExplorer, Depends(get_chunking_explorer)]
+
+
+@lru_cache(maxsize=1)
+def get_workbench() -> AdvancedWorkbench:
+    """Isolated, lazily built state for the advanced labs (never touches the main engine)."""
+    return AdvancedWorkbench()
+
+
+WorkbenchDep = Annotated[AdvancedWorkbench, Depends(get_workbench)]

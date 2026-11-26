@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from apps.api.routers import core, lab
+from apps.api.routers import advanced, core, lab
 from enterprise_rag.config import RAGSettings
 from enterprise_rag.constants import (
     API_DESCRIPTION,
@@ -24,6 +24,7 @@ def create_app(settings: RAGSettings | None = None) -> FastAPI:
     application = FastAPI(title=API_TITLE, description=API_DESCRIPTION, version=API_VERSION)
     application.include_router(core.router)
     application.include_router(lab.router)  # each request is gated by RAG_LAB_MODE
+    application.include_router(advanced.router)  # same gate
 
     if settings.lab_mode and WEB_DIR.is_dir():
         application.mount(UI_MOUNT_PATH, StaticFiles(directory=WEB_DIR, html=True), name="ui")

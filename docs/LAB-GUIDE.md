@@ -605,7 +605,7 @@ Interactive API docs are at <http://localhost:8000/docs>.
 Open <http://localhost:8000/ui/> (the root URL `/` redirects there).
 
 Pick who you are in the **Acting as** menu at the top. Every request is sent with that identity,
-so you can watch access control change what you see. Start with the **Guided tour**: seven lessons,
+so you can watch access control change what you see. Start with the **Guided tour**: eleven lessons,
 each one switches identity, pre-fills a question and opens the right tool.
 
 | Page | What to do | What you should see |
@@ -617,6 +617,15 @@ each one switches identity, pre-fills a question and opens the right tool.
 | **Knowledge graph** | Type `Who owns BillingGateway?` and press **Highlight** | One amber seed node, relevance spreading to its neighbours. Click a node to list its relations |
 | **Documents & access** | Read the access matrix; switch identity and watch your column highlight | Public visitor cannot read finance; the *other company* admin reads nothing |
 | **Evaluation** | Click **Run golden evaluation** | Five questions scored on recall, MRR, nDCG, faithfulness and keyword coverage |
+| **Vectors & late interaction** | Open the page, then run a question under *Late interaction* | Compression table (int8 keeps ~0.99 overlap, naive truncation loses half), a token-by-token match table, and a multi-vector index many times larger than the single-vector one |
+| **Context engineering** | Lower the token budget | Truncation drops whole chunks; compression keeps the relevant sentences; each citation is verified |
+| **RAPTOR tree** | Search the tree as different identities | Summary nodes appear only when the reader may see every source under them |
+| **Agentic RAG** | Ask `Who owns IndexCoordinator and what does it depend on?`, then shrink the tool budget | Router, tool calls and reflection per step; a tiny budget stops safely instead of looping |
+| **Conversational RAG** | Ask a follow-up, then switch identity and reuse the session | The follow-up is rewritten with memory; another identity gets a 404 for that session |
+| **Ablations & CI gate** | Run the ablation, then the gate with a 12-token chunk size | The gate passes at document level and fails at evidence level: a regression the cheap metric hides |
+| **Freshness** | Pick a scenario and run it as two readers | A superseded policy is hidden from the reader who sees the new version only |
+| **Prompt-injection lab** | Click **Run attack** | Undefended pipeline is hijacked; the shielded one quarantines the planted chunk. The scanner table shows which evasions it misses |
+| **Capstone review** | **Score candidates**, then **Run release drills** | A written rule picks an architecture; all eight safety drills pass |
 
 **Exercises**
 

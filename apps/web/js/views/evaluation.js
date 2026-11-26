@@ -1,12 +1,7 @@
-import { API, EVAL_DECIMALS, EVAL_METRICS } from '../constants.js';
+import { API, EVAL_DECIMALS, EVAL_METRICS, PERCENT } from '../constants.js';
 import { h, append, formatNumber, replace } from '../core/dom.js';
+import { metricKind as kindFor } from '../components/data.js';
 import { badge, errorNotice, pageHeader, panel, spinner } from '../components/ui.js';
-
-const GOOD_THRESHOLD = 0.8;
-const OK_THRESHOLD = 0.5;
-const PERCENT = 100;
-
-const kindFor = (value) => (value >= GOOD_THRESHOLD ? 'good' : value >= OK_THRESHOLD ? 'warn' : 'bad');
 
 export function mount(container, ctx) {
   const results = h('div', { class: 'results' });
