@@ -12,7 +12,7 @@ Every command here was run and verified. Expected output is copied from real run
 | [3. Verify](#3-verify-your-installation) | Run the test suite | 1 min |
 | [4. Launch Jupyter](#4-launch-the-labs) | Open the notebooks | 1 min |
 | [5. The six labs](#5-the-six-labs) | Work through each lab | 2–4 hrs |
-| [6. Capstone API](#6-capstone-run-the-api) | Run and call the FastAPI service | 10 min |
+| [6. Capstone API + web UI](#6-capstone-run-the-api-and-the-web-ui) | Run the service, explore it in the browser, call it with curl | 30 min |
 | [7. Beyond the mock](#7-going-beyond-the-offline-mock-optional) | Qdrant, OpenAI, Anthropic, Ollama | optional |
 | [8. Troubleshooting](#8-troubleshooting) | Fix common problems | — |
 
@@ -82,7 +82,7 @@ The `.env` file is read from the **repository root** no matter where you launch 
 uv run pytest
 ```
 
-**Expected:** `22 passed` in about 6 seconds. This run also executes all six lab notebooks end to end,
+**Expected:** `63 passed` in about 6 seconds. This run also executes all six lab notebooks end to end,
 so a pass means your environment can run every lab.
 
 Optionally check code style:
@@ -393,9 +393,9 @@ Immediate Pre-Token Citations Count: 5
 
 ---
 
-## 6. Capstone: run the API
+## 6. Capstone: run the API and the web UI
 
-The labs use the Python library directly. This part runs the same system as a web service.
+The labs use the Python library directly. This part runs the same system as a web service, with a browser UI on top.
 
 ### Step 6.1 — Start the server
 
@@ -406,7 +406,42 @@ make api
 Wait for `Application startup complete.` The server listens on `http://localhost:8000`.
 Interactive API docs are at <http://localhost:8000/docs>.
 
-### Step 6.2 — Call it (open a second terminal)
+### Step 6.2 — Use the web UI
+
+Open <http://localhost:8000/ui/> (the root URL `/` redirects there).
+
+Pick who you are in the **Acting as** menu at the top. Every request is sent with that identity,
+so you can watch access control change what you see. Start with the **Guided tour**: seven lessons,
+each one switches identity, pre-fills a question and opens the right tool.
+
+| Page | What to do | What you should see |
+| :--- | :--- | :--- |
+| **Guided tour** | Click **Try it** on lesson 1 | The Ask page runs a question as an On-call SRE and shows an answer with clickable `[1]` citations |
+| **Ask** | Tick **Stream tokens** and ask again | Sources appear first, then the answer streams in |
+| **Compare retrieval** | Search `ERR_SHARD_QUORUM_429 drain timeout` | Five lanes (dense, BM25, RRF, hybrid + rerank, graph). BM25 finds the literal code |
+| **Chunking lab** | Pick the *Rate Limits* document, switch **Fixed window** to **Structure-aware** | Fixed window shows **2 broken tables**; structure-aware shows 0 |
+| **Knowledge graph** | Type `Who owns BillingGateway?` and press **Highlight** | One amber seed node, relevance spreading to its neighbours. Click a node to list its relations |
+| **Documents & access** | Read the access matrix; switch identity and watch your column highlight | Public visitor cannot read finance; the *other company* admin reads nothing |
+| **Evaluation** | Click **Run golden evaluation** | Five questions scored on recall, MRR, nDCG, faithfulness and keyword coverage |
+
+**Exercises**
+
+1. In *Knowledge graph*, switch from *Security auditor* to *Public visitor*. Which entities disappear, and why?
+   (The graph is built only from documents the current identity may read.)
+2. In *Documents & access*, switch to **Platform admin**, open the *Rate Limits* document in the editor,
+   set its classification to `restricted` and allow only the `admin` role, then press **Re-ingest**.
+   Switch to *Public visitor* and ask about rate limits. Why does the answer change immediately?
+   (Access metadata is part of the document fingerprint, so an ACL-only change re-indexes the chunks.)
+3. Press **Reset lab data** to undo your experiment.
+4. In *Chunking lab*, raise the chunk size slider until the fixed chunker stops breaking the table.
+   What does that tell you about choosing a chunk size?
+
+> **Lab mode.** The UI and the `/v1/lab/*` endpoints exist only while `RAG_LAB_MODE=true` (the default).
+> In this mode the browser chooses its own identity, and the access matrix shows every document title.
+> Both are fine for a classroom and wrong for a real deployment: set `RAG_LAB_MODE=false` there. `/ui` and
+> `/v1/lab/*` then return 404, and `/health` reports `"lab_mode": false`.
+
+### Step 6.3 — Call it with curl (open a second terminal)
 
 **Health check**
 
@@ -415,7 +450,7 @@ curl -s http://localhost:8000/health
 ```
 
 ```json
-{"status":"healthy","llm_model":"deterministic-enterprise-mock-v1","indexed_chunks":16}
+{"status":"healthy","llm_model":"deterministic-enterprise-mock-v1","indexed_chunks":16,"lab_mode":true}
 ```
 
 **Ask as an SRE** (allowed to read the runbook)
@@ -450,6 +485,21 @@ curl -N -X POST http://localhost:8000/v1/query/stream \
   -d '{"question": "How do I drain a Raft leader?"}'
 ```
 
+**Ingest a document** (admin only, and only into your own tenant)
+
+```bash
+curl -s -X POST http://localhost:8000/v1/ingest \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: acme_corp" \
+  -H "X-User-Roles: engineer" \
+  -d '{"documents":[{"doc_id":"doc_demo_note","title":"Demo note","content":"The QuokkaService retry limit is 11 attempts per request.","tenant_id":"acme_corp","classification":"internal","allowed_roles":["employee"]}]}'
+```
+
+The answer is `{"detail":"Admin role required."}` (HTTP 403). Repeat with `-H "X-User-Roles: admin"` and it
+returns `"status":"ingested"`. Asking as an `employee` about the QuokkaService retry limit now returns your
+text with a citation. Undo it with the *Reset lab data* button, or
+`curl -s -X POST http://localhost:8000/v1/lab/reset -H "X-Tenant-ID: acme_corp" -H "X-User-Roles: admin"`.
+
 **Run the golden evaluation and view metrics**
 
 ```bash
@@ -457,13 +507,14 @@ curl -s -X POST http://localhost:8000/v1/evaluate | python3 -m json.tool
 curl -s http://localhost:8000/v1/metrics
 ```
 
-### Step 6.3 — Stop the server
+### Step 6.4 — Stop the server
 
 Press `Ctrl + C` in the terminal running `make api`.
 
 > **Security note:** this demo trusts the `X-Tenant-ID` and `X-User-Roles` headers so you can try
 > different users easily. In production these must come from a verified token (for example a JWT checked
-> by your API gateway), never from headers a client can set.
+> by your API gateway), never from headers a client can set. `/v1/evaluate` and `/v1/metrics` are also
+> unauthenticated in this demo.
 
 ---
 
@@ -477,8 +528,8 @@ implemented, so you do not waste time on settings that do nothing:
 | Offline mock embedder + mock LLM | Fully working, covered by tests |
 | **Qdrant** vector store | Working. The adapter is tested in-process by `tests/test_qdrant_store.py`. It has **not** yet been tested against the Docker container. |
 | **OpenAI / Anthropic / Ollama** adapters | Code present, **never run against a real service** (no keys were available). Treat as a starting point. |
-| Redis semantic cache (`RAG_CACHE_BACKEND=redis`) | **Not implemented.** The setting exists but the cache is always in memory. |
-| OpenTelemetry export / Phoenix (`RAG_OTEL_*`) | **Not implemented.** Spans are collected in memory and returned in API responses, but not exported. |
+| Redis semantic cache | **Not implemented.** The cache is always in memory (there is no setting for it). |
+| OpenTelemetry export / Phoenix | **Not implemented.** Spans are collected in memory and returned in API responses, but not exported. |
 | PostgreSQL `pgvector` | `infra/postgres/init_pgvector.sql` is a **reference schema only.** No Python code uses it yet. |
 
 ### Option A — Qdrant (vector database)
@@ -537,6 +588,9 @@ implemented, so you do not waste time on settings that do nothing:
 | `/health` still shows the mock model after setting a key | Key not loaded, or provider name misspelled | Check `.env` is in the repo root, the variable names match `.env.example`, and restart the server. |
 | A notebook assertion fails after you edited something | Your change altered the result | Restore the cell, or re-run all cells top to bottom (**Kernel → Restart Kernel and Run All Cells**). |
 | `tests/test_jupyter_labs.py` times out | Slow machine | Re-run once (the first kernel start is slowest). |
+| `/ui/` returns 404 | Lab mode is off (`RAG_LAB_MODE=false` in your environment or `.env`) | Remove that line or set it to `true`, then restart the server. |
+| UI looks out of date after you pulled new code | The browser cached the old JavaScript | Hard refresh: `Cmd+Shift+R` (macOS) or `Ctrl+Shift+R`. |
+| "Admin role required" when re-ingesting in the UI | Only the admin identity may write documents | Choose **Platform admin** in the *Acting as* menu. |
 | Qdrant connection refused | Container not running | `docker compose -f infra/docker-compose.yml ps`, then `up -d qdrant`. |
 | Qdrant "vector dimension mismatch" | Collection created by a different embedder | Use a new `RAG_QDRANT_COLLECTION` name, or delete the old collection in the dashboard. |
 | `Cannot connect to the Docker daemon` | Docker is not running | Start Docker Desktop, or `colima start`. |
@@ -552,7 +606,7 @@ implemented, so you do not waste time on settings that do nothing:
 | Run one test file | `uv run pytest tests/test_hybrid_retrieval_and_fusion.py -v` |
 | Lint | `uv run ruff check src apps tests` |
 | Open the labs | `make labs` |
-| Run the API | `make api` |
+| Run the API and web UI | `make api`, then open <http://localhost:8000/ui/> |
 | Start all Docker services | `make infra-up` |
 | Stop all Docker services | `make infra-down` |
 | Clean caches | `make clean` |

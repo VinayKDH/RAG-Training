@@ -22,8 +22,9 @@ LAB_COMPARE_TOP_K_MAX: int = 10
 LAB_CHUNK_SIZE_MIN: int = 20
 LAB_CHUNK_SIZE_MAX: int = 400
 LAB_CHUNK_OVERLAP_MAX: int = 100
-LAB_PREVIEW_CHUNK_SIZE_DEFAULT: int = 80
-LAB_PREVIEW_OVERLAP_DEFAULT: int = 10
+# Small enough that a fixed window visibly tears the sample rate-limit table apart.
+LAB_PREVIEW_CHUNK_SIZE_DEFAULT: int = 30
+LAB_PREVIEW_OVERLAP_DEFAULT: int = 5
 
 # --------------------------------------------------------------------------- personas
 PERSONA_ID_PUBLIC: str = "public_visitor"
@@ -93,10 +94,7 @@ LAB_PERSONAS: tuple[dict[str, object], ...] = (
 # --------------------------------------------------------------------------- views / tour
 LAB_VIEW_ASK: str = "ask"
 LAB_VIEW_COMPARE: str = "compare"
-LAB_VIEW_CHUNKING: str = "chunking"
 LAB_VIEW_GRAPH: str = "graph"
-LAB_VIEW_DOCUMENTS: str = "documents"
-LAB_VIEW_EVALUATION: str = "evaluation"
 
 # Guided lessons: each step pre-fills a view with a persona and a question.
 LAB_TOUR_STEPS: tuple[dict[str, str], ...] = (

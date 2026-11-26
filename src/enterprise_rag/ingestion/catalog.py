@@ -34,6 +34,9 @@ class DocumentCatalog:
             content=sanitized_content,
         )
 
+    def remove(self, doc_id: str) -> None:
+        self._records.pop(doc_id, None)
+
     def get(self, doc_id: str) -> DocumentRecord | None:
         return self._records.get(doc_id)
 

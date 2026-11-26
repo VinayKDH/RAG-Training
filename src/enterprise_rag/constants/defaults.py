@@ -67,13 +67,11 @@ ESTIMATED_OUTPUT_COST_PER_1K_USD: float = 0.00060
 ESTIMATED_EMBEDDING_COST_PER_1K_USD: float = 0.00002
 
 # Deterministic Embedder projection seed & n-gram bounds
-DETERMINISTIC_SEED: int = 42
 CHAR_NGRAM_MIN: int = 3
 CHAR_NGRAM_MAX: int = 4
 
 # Helper root resolver
 PACKAGE_ROOT_PARENTS_INDEX: int = 3
-
 
 def resolve_repo_root() -> Path:
     """Resolve the repository root deterministically from package location."""

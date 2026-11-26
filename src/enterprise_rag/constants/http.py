@@ -11,7 +11,6 @@ API_VERSION: str = "1.0.0"
 HEADER_TENANT_ID: str = "X-Tenant-ID"
 HEADER_USER_ID: str = "X-User-ID"
 HEADER_USER_ROLES: str = "X-User-Roles"
-HEADER_REQUEST_ID: str = "X-Request-ID"
 
 # Route Paths
 ROUTE_HEALTH: str = "/health"
@@ -30,11 +29,11 @@ ROUTE_LAB_COMPARE: str = "/compare"
 ROUTE_LAB_CHUNK_PREVIEW: str = "/chunk-preview"
 ROUTE_LAB_GRAPH: str = "/graph"
 ROUTE_LAB_ACCESS_MATRIX: str = "/access-matrix"
+ROUTE_LAB_RESET: str = "/reset"
 
 # Static learner UI
 UI_MOUNT_PATH: str = "/ui"
 UI_STATIC_DIR_NAME: str = "web"
-UI_INDEX_FILE: str = "index.html"
 HTTP_STATUS_UNPROCESSABLE: int = 422
 ERROR_LAB_DISABLED: str = "Lab mode is disabled."
 ERROR_DOCUMENT_NOT_FOUND: str = "Document not found."
@@ -48,7 +47,6 @@ TAG_LAB: str = "lab"
 SSE_MEDIA_TYPE: str = "text/event-stream"
 SSE_EVENT_CITATIONS: str = "citations"
 SSE_EVENT_TOKEN: str = "token"
-SSE_EVENT_METADATA: str = "metadata"
 SSE_EVENT_DONE: str = "done"
 
 # Status Literals
@@ -57,3 +55,4 @@ STATUS_INGESTED: str = "ingested"
 CRAG_STATUS_CORRECT: str = "correct"
 CRAG_STATUS_AMBIGUOUS_REWRITTEN: str = "ambiguous_rewritten"
 CRAG_STATUS_ABSTAINED: str = "insufficient_evidence"
+CRAG_STATUS_BLOCKED: str = "blocked_by_guardrail"

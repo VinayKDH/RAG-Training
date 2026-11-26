@@ -12,6 +12,7 @@ from enterprise_rag.constants import (
     ATTR_MODEL_NAME,
     ATTR_RETRIEVED_COUNT,
     CRAG_STATUS_ABSTAINED,
+    CRAG_STATUS_BLOCKED,
     GUARDRAIL_BLOCKED_MESSAGE,
     INSUFFICIENT_CONTEXT_FALLBACK_MESSAGE,
     RAG_GROUNDED_SYSTEM_PROMPT,
@@ -107,6 +108,12 @@ class EnterpriseRAGOrchestrator:
             self.cache.invalidate()
         return len(chunks)
 
+    def delete_document(self, doc_id: str) -> None:
+        """Remove a document from every index, the catalog and cached answers."""
+        self.ingestion_pipeline.remove_document(doc_id)
+        self.catalog.remove(doc_id)
+        self.cache.invalidate()
+
     def _forget_document(self, doc_id: str) -> None:
         """Drop derived state of a document that is about to be re-indexed."""
         self.graph_rag.remove_document(doc_id)
@@ -164,6 +171,7 @@ class EnterpriseRAGOrchestrator:
                 answer=GUARDRAIL_BLOCKED_MESSAGE,
                 citations=[],
                 retrieved_chunks=[],
+                crag_status=CRAG_STATUS_BLOCKED,
                 guardrail_flags=inspection.triggered_rules,
                 latency_ms=elapsed,
                 spans=spans,

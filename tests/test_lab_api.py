@@ -182,3 +182,11 @@ class TestLabModeDisabled:
 
     def test_core_api_still_works(self, lab_disabled_client: TestClient) -> None:
         assert lab_disabled_client.get("/health").json()["lab_mode"] is False
+
+
+class TestReset:
+    def test_only_admin_can_reset(self) -> None:
+        assert client.post(f"{LAB}/reset", headers=as_roles("engineer")).status_code == 403
+        resp = client.post(f"{LAB}/reset", headers=as_roles("admin"))
+        assert resp.status_code == 200
+        assert {"removed_documents", "restored_chunks"} <= resp.json().keys()

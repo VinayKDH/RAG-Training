@@ -29,7 +29,7 @@ flowchart TB
 
     subgraph Online["2. Online Low-Latency Query & Governance Plane"]
         REQ["Client Request +\nJWT Principal (Tenant, Roles)"] --> FW["Input Guardrails\n(Prompt Injection + PII)"]
-        FW --> CACHE{"Tenant+Role Partitioned\nSemantic Cache (Redis)"}
+        FW --> CACHE{"Tenant+Role Partitioned\nSemantic Cache (in-memory here)"}
         CACHE -- "Hit (>= 0.92 Cosine)" --> RESP["Grounded Answer +\nVerifiable Citations"]
         CACHE -- "Miss" --> CRAG["Corrective RAG Controller"]
         CRAG --> PRE["RBAC Pre-Filter\n(tenant_id & allowed_roles)"]

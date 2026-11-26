@@ -31,7 +31,7 @@ Notice in `apps/api/main.py` (`/v1/query/stream`), our FastAPI SSE endpoint emit
 ---
 
 ## 3. OpenTelemetry Observability & Drift Monitoring
-Every query in `EnterpriseRAGOrchestrator` emits structured `TraceSpanRecord` spans (`guardrails`, `cache.lookup`, `crag`, `llm.generation`) compatible with **Arize Phoenix** (`http://localhost:6006` in `infra/docker-compose.yml`) and **Langfuse**:
+Every query in `EnterpriseRAGOrchestrator` emits structured `TraceSpanRecord` spans (`guardrails`, `cache.lookup`, `crag`, `llm.generation`) shaped like OpenTelemetry spans, so they can be exported to **Arize Phoenix** or **Langfuse**. (This repository collects them in memory and returns them in API responses; the exporter is left as an exercise.)
 - **Alert on Abstention Rate Spikes:** If `crag.status == "insufficient_evidence"` jumps from 6% to 25%, users are asking about a newly launched product or outage whose docs haven't been ingested yet (**Knowledge Gap Detection**).
 - **Alert on Zero-Citation / Faithfulness Drop:** Signals prompt drift or model provider regressions.
 - **Cost Attribution by Tenant:** Track `rag.cost.usd` per `X-Tenant-ID` header to enforce FinOps chargebacks and tiered rate limits.

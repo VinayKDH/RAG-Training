@@ -37,9 +37,9 @@ git clone https://github.com/VinayKDH/RAG-Training.git
 cd RAG-Training
 
 uv sync --extra labs --extra dev   # 1. install
-uv run pytest                      # 2. verify: expect "22 passed"
+uv run pytest                      # 2. verify: expect "63 passed"
 make labs                          # 3. open the six Jupyter labs
-make api                           # 4. (optional) run the FastAPI capstone on :8000
+make api                           # 4. (optional) run the API, then open http://localhost:8000/ui/
 ```
 
 Not using uv? Run `python3.12 -m venv .venv && source .venv/bin/activate && pip install -e ".[labs,dev]"` instead.
@@ -51,7 +51,8 @@ Not using uv? Run `python3.12 -m venv .venv && source .venv/bin/activate && pip 
 | Offline mock embedder + LLM, all labs, all tests | Working |
 | Qdrant vector store | Working (adapter tested in-process; not yet against the Docker container) |
 | OpenAI / Anthropic / Ollama adapters | Code present, not yet run against a real service |
-| Redis semantic cache, OpenTelemetry/Phoenix export | **Not implemented** (settings exist; the cache is in-memory and spans are returned in API responses only) |
+| Interactive web UI (`/ui`) | Working, vanilla JS, no build step. Sandbox only: see `RAG_LAB_MODE` in the lab guide |
+| Redis semantic cache, OpenTelemetry/Phoenix export | **Not implemented** (the cache is in-memory and spans are returned in API responses only) |
 | PostgreSQL `pgvector` | Reference schema only (`infra/postgres/init_pgvector.sql`) |
 
 `make infra-up` starts Qdrant, Postgres, Redis, and Phoenix, but only Qdrant is currently used by the code.

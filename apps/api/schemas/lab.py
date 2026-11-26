@@ -55,6 +55,14 @@ class IdentityHeadersDTO(BaseModel):
     user_roles: str
 
 
+class ChunkingLimitsDTO(BaseModel):
+    size_default: int
+    size_min: int
+    size_max: int
+    overlap_default: int
+    overlap_max: int
+
+
 class LabConfigResponse(BaseModel):
     lab_mode: bool
     llm_model: str
@@ -66,6 +74,7 @@ class LabConfigResponse(BaseModel):
     retrieval_strategies: list[StrategyDTO]
     chunkers: list[ChunkerDTO]
     max_preview_chars: int
+    chunking: ChunkingLimitsDTO
 
 
 # ------------------------------------------------------------------ documents
@@ -181,3 +190,9 @@ class GraphResponse(_FromAttributes):
     nodes: list[GraphNodeDTO]
     edges: list[GraphEdgeDTO]
     seeds: list[str]
+
+
+# ------------------------------------------------------------------ reset
+class ResetResponse(BaseModel):
+    removed_documents: int
+    restored_chunks: int

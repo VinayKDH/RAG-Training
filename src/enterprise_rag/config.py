@@ -4,7 +4,6 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from enterprise_rag.constants import (
-    CACHE_BACKEND_MEMORY,
     DEFAULT_ANTHROPIC_CHAT_MODEL,
     DEFAULT_CHUNK_OVERLAP_TOKENS,
     DEFAULT_CHUNK_SIZE_TOKENS,
@@ -15,10 +14,8 @@ from enterprise_rag.constants import (
     DEFAULT_OLLAMA_EMBEDDING_MODEL,
     DEFAULT_OPENAI_CHAT_MODEL,
     DEFAULT_OPENAI_EMBEDDING_MODEL,
-    DEFAULT_OTEL_ENDPOINT,
     DEFAULT_QDRANT_COLLECTION,
     DEFAULT_QDRANT_URL,
-    DEFAULT_REDIS_URL,
     DEFAULT_TOP_K_CANDIDATES,
     DEFAULT_TOP_K_FINAL,
     ENV_FILE_NAME,
@@ -59,8 +56,6 @@ class RAGSettings(BaseSettings):
     qdrant_url: str = Field(default=DEFAULT_QDRANT_URL)
     qdrant_collection: str = Field(default=DEFAULT_QDRANT_COLLECTION)
 
-    cache_backend: str = Field(default=CACHE_BACKEND_MEMORY)
-    redis_url: str = Field(default=DEFAULT_REDIS_URL)
     semantic_cache_threshold: float = Field(default=SEMANTIC_CACHE_SIMILARITY_THRESHOLD)
 
     chunk_size_tokens: int = Field(default=DEFAULT_CHUNK_SIZE_TOKENS)
@@ -72,5 +67,3 @@ class RAGSettings(BaseSettings):
     # must be disabled for any real deployment (RAG_LAB_MODE=false).
     lab_mode: bool = Field(default=DEFAULT_LAB_MODE)
 
-    otel_enabled: bool = Field(default=False)
-    otel_endpoint: str = Field(default=DEFAULT_OTEL_ENDPOINT)

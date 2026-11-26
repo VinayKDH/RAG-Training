@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from apps.api.dependencies import (
+    AdminDep,
     ComparatorDep,
     ExplorerDep,
     OrchestratorDep,
@@ -16,6 +17,7 @@ from apps.api.schemas.lab import (
     AccessMatrixResponse,
     AccessMatrixRowDTO,
     ChunkerDTO,
+    ChunkingLimitsDTO,
     ChunkPreviewRequest,
     ChunkPreviewResponse,
     CompareRequest,
@@ -26,6 +28,7 @@ from apps.api.schemas.lab import (
     IdentityHeadersDTO,
     LabConfigResponse,
     PersonaDTO,
+    ResetResponse,
     StrategyDTO,
     TourStepDTO,
 )
@@ -37,8 +40,13 @@ from enterprise_rag.constants import (
     HEADER_USER_ID,
     HEADER_USER_ROLES,
     HTTP_STATUS_UNPROCESSABLE,
+    LAB_CHUNK_OVERLAP_MAX,
+    LAB_CHUNK_SIZE_MAX,
+    LAB_CHUNK_SIZE_MIN,
     LAB_CHUNKERS,
     LAB_MAX_PREVIEW_CHARS,
+    LAB_PREVIEW_CHUNK_SIZE_DEFAULT,
+    LAB_PREVIEW_OVERLAP_DEFAULT,
     LAB_RETRIEVAL_STRATEGIES,
     LAB_TOUR_STEPS,
     ROUTE_LAB_ACCESS_MATRIX,
@@ -49,6 +57,7 @@ from enterprise_rag.constants import (
     ROUTE_LAB_DOCUMENTS,
     ROUTE_LAB_GRAPH,
     ROUTE_LAB_PREFIX,
+    ROUTE_LAB_RESET,
     TAG_LAB,
 )
 from enterprise_rag.lab import (
@@ -56,6 +65,7 @@ from enterprise_rag.lab import (
     build_access_matrix,
     default_persona_id,
     list_personas,
+    reset_to_reference_corpus,
 )
 
 router = APIRouter(
@@ -82,6 +92,13 @@ def lab_config(orchestrator: OrchestratorDep) -> LabConfigResponse:
         retrieval_strategies=[StrategyDTO(**s) for s in LAB_RETRIEVAL_STRATEGIES],
         chunkers=[ChunkerDTO(**c) for c in LAB_CHUNKERS],
         max_preview_chars=LAB_MAX_PREVIEW_CHARS,
+        chunking=ChunkingLimitsDTO(
+            size_default=LAB_PREVIEW_CHUNK_SIZE_DEFAULT,
+            size_min=LAB_CHUNK_SIZE_MIN,
+            size_max=LAB_CHUNK_SIZE_MAX,
+            overlap_default=LAB_PREVIEW_OVERLAP_DEFAULT,
+            overlap_max=LAB_CHUNK_OVERLAP_MAX,
+        ),
     )
 
 
@@ -158,3 +175,12 @@ def knowledge_graph(
 ) -> GraphResponse:
     view = orchestrator.graph_rag.export_view(principal, query=question)
     return GraphResponse.model_validate(view)
+
+
+@router.post(ROUTE_LAB_RESET, response_model=ResetResponse)
+def reset_lab(caller: AdminDep, orchestrator: OrchestratorDep) -> ResetResponse:
+    """Undo learner experiments (admin only): restore the reference corpus and ACLs."""
+    summary = reset_to_reference_corpus(orchestrator)
+    return ResetResponse(
+        removed_documents=summary.removed_documents, restored_chunks=summary.restored_chunks
+    )

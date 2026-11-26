@@ -9,9 +9,6 @@ PROVIDER_OLLAMA: str = "ollama"
 VECTOR_BACKEND_MEMORY: str = "memory"
 VECTOR_BACKEND_QDRANT: str = "qdrant"
 
-CACHE_BACKEND_MEMORY: str = "memory"
-CACHE_BACKEND_REDIS: str = "redis"
-
 # Default Model Names
 DEFAULT_OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
 DEFAULT_OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
@@ -29,8 +26,6 @@ OLLAMA_NOMIC_EMBEDDING_DIMENSION: int = 768
 # Infrastructure Endpoints & Collection Names
 DEFAULT_QDRANT_URL: str = "http://localhost:6333"
 DEFAULT_QDRANT_COLLECTION: str = "enterprise_knowledge_v1"
-DEFAULT_REDIS_URL: str = "redis://localhost:6379/0"
-REDIS_CACHE_KEY_PREFIX: str = "erag:semcache:"
 
 # Domain Synonym Clusters for Deterministic Offline Semantic Space
 DOMAIN_SYNONYM_CLUSTERS: tuple[tuple[str, ...], ...] = (

@@ -82,6 +82,11 @@ class IngestionPipeline:
 
         return all_new_chunks
 
+    def remove_document(self, doc_id: str) -> None:
+        """Fully unindex a document and forget its fingerprint (so re-adding re-indexes it)."""
+        self._remove_existing(doc_id)
+        self._fingerprints.pop(doc_id, None)
+
     def _remove_existing(self, doc_id: str) -> None:
         self._vector_store.delete_document(doc_id)
         self._bm25_index.delete_document(doc_id)

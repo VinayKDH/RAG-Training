@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Enterprise RAG Masterclass · Interactive Lab</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">RAG</span>
+          <div>
+            <div class="brand-title">Enterprise RAG</div>
+            <div class="brand-sub">Interactive lab</div>
+          </div>
+        </div>
+        <nav id="nav" class="nav" aria-label="Lab sections"></nav>
+        <p class="sidebar-foot">
+          Sandbox mode: identity is chosen in the browser.
+          Never enable it on a real deployment.
+        </p>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <label class="field-inline" for="persona-select">Acting as</label>
+            <select id="persona-select" class="select"></select>
+            <div id="identity-chip" class="identity-chip"></div>
+          </div>
+          <div id="env-chip" class="env-chip"></div>
+        </header>
+        <main id="view" class="view" tabindex="-1"></main>
+      </div>
+    </div>
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

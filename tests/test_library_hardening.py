@@ -141,3 +141,38 @@ class TestCatalog:
         all_ids = {r.doc_id for r in orchestrator.catalog.all_records()}
         assert public_ids < all_ids
         assert finance_ids - public_ids
+
+
+class TestDeleteAndReset:
+    def test_delete_document_removes_it_everywhere(self) -> None:
+        engine = EnterpriseRAGOrchestrator(RAGSettings(vector_backend="memory"))
+        engine.ingest([_doc("d1", "`AlphaWorker` depends on `BetaQueue` for jobs.", {"public"})])
+        engine.delete_document("d1")
+
+        reader = _principal("public")
+        assert engine.vector_store.count() == 0
+        assert engine.catalog.get("d1") is None
+        assert engine.graph_rag.export_view(reader).nodes == []
+        # fingerprint forgotten: the same document can be indexed again
+        assert engine.ingest([_doc("d1", "`AlphaWorker` depends on `BetaQueue` for jobs.", {"public"})]) > 0
+
+    def test_reset_restores_reference_corpus_and_acls(self) -> None:
+        from enterprise_rag.lab import reset_to_reference_corpus
+
+        engine = EnterpriseRAGOrchestrator(RAGSettings(vector_backend="memory"))
+        engine.ingest(load_enterprise_corpus())
+        baseline = engine.vector_store.count()
+        original = engine.catalog.get("doc_api_003")
+        assert original is not None
+
+        engine.ingest([_doc("doc_api_003", original.content, {"admin"}, classification="restricted")])
+        engine.ingest([_doc("learner_doc", "Temporary learner note about QuokkaService.", {"public"})])
+        visible_to_public = {r.doc_id for r in engine.catalog.readable_by(_principal("public"))}
+        assert "doc_api_003" not in visible_to_public  # the experiment really changed access
+        summary = reset_to_reference_corpus(engine)
+
+        assert summary.removed_documents == 1
+        assert engine.catalog.get("learner_doc") is None
+        assert engine.vector_store.count() == baseline
+        restored = engine.catalog.get("doc_api_003")
+        assert restored is not None and restored.acl.classification == "public"
