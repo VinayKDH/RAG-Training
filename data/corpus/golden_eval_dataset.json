@@ -1,0 +1,47 @@
+[
+  {
+    "case_id": "eval_001",
+    "question": "What exact CLI command drains a Raft leader during ERR_SHARD_QUORUM_429 and what is the drain timeout?",
+    "tenant_id": "acme_corp",
+    "roles": ["sre"],
+    "expected_doc_ids": ["doc_sre_002"],
+    "expected_keywords": ["acme-ctl failover --drain-timeout=45s --verify-quorum", "45s"],
+    "category": "lexical_exact_code"
+  },
+  {
+    "case_id": "eval_002",
+    "question": "What are the Sustained RPS, Burst RPS, and Max Document Upload MB limits for the Enterprise Scale plan?",
+    "tenant_id": "acme_corp",
+    "roles": ["public"],
+    "expected_doc_ids": ["doc_api_003"],
+    "expected_keywords": ["1500 RPS", "3000 RPS", "1024 MB"],
+    "category": "structured_table"
+  },
+  {
+    "case_id": "eval_003",
+    "question": "Which team owns BillingGateway, what Kafka cluster does it depend on, and which PagerDuty policy handles its escalations?",
+    "tenant_id": "acme_corp",
+    "roles": ["engineer"],
+    "expected_doc_ids": ["doc_arch_001"],
+    "expected_keywords": ["CorePayments", "ledger-events", "PD-FIN-01"],
+    "category": "multi_hop_graph"
+  },
+  {
+    "case_id": "eval_004",
+    "question": "How often do root tenant Data Encryption Keys rotate and how long are immutable security audit logs retained?",
+    "tenant_id": "acme_corp",
+    "roles": ["security_auditor"],
+    "expected_doc_ids": ["doc_sec_004"],
+    "expected_keywords": ["90 days", "7 years"],
+    "category": "rbac_restricted"
+  },
+  {
+    "case_id": "eval_005",
+    "question": "What was AcmeCloud Q3 FY26 ARR, blended gross margin, and how much did semantic caching save per quarter?",
+    "tenant_id": "acme_corp",
+    "roles": ["finance_analyst"],
+    "expected_doc_ids": ["doc_fin_005"],
+    "expected_keywords": ["$148.6M", "78.4%", "$412,000"],
+    "category": "rbac_confidential"
+  }
+]
