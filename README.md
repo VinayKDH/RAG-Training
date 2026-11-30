@@ -70,3 +70,7 @@ Not using uv? Run `python3.12 -m venv .venv && source .venv/bin/activate && pip 
 | PostgreSQL `pgvector` | Reference schema only (`infra/postgres/init_pgvector.sql`) |
 
 `make infra-up` starts Qdrant, Postgres, Redis, and Phoenix, but only Qdrant is currently used by the code.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
