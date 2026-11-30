@@ -60,7 +60,7 @@ Not using uv? Run `python3.12 -m venv .venv && source .venv/bin/activate && pip 
 | Capability | Status |
 | :--- | :--- |
 | Offline mock embedder + LLM, all labs, all tests | Working |
-| Qdrant vector store | Working (adapter tested in-process; not yet against the Docker container) |
+| Qdrant vector store | Working: unit tests in-process; ingest and RBAC verified against the pinned Docker container (`qdrant-client` 1.11 matches server 1.11.3) |
 | OpenAI / Anthropic / Ollama adapters | Code present, not yet run against a real service |
 | Interactive web UI (`/ui`) | Working, vanilla JS, no build step, 15 pages covering labs 01–12. Sandbox only: see `RAG_LAB_MODE` in the lab guide |
 | Advanced modules (late interaction, RAPTOR, agentic RAG, conversation, adapter, freshness, context shield) | Working and tested offline; the LLM-based variants (`LLMSummarizer`, `LLMQuestionWriter`) and all heuristics have **not** been run against a real LLM |

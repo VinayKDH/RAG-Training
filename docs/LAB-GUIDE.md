@@ -729,7 +729,7 @@ implemented, so you do not waste time on settings that do nothing:
 | Capability | Status |
 | :--- | :--- |
 | Offline mock embedder + mock LLM | Fully working, covered by tests |
-| **Qdrant** vector store | Working. The adapter is tested in-process by `tests/test_qdrant_store.py`. It has **not** yet been tested against the Docker container. |
+| **Qdrant** vector store | Working. Unit tests run in-process (`tests/test_qdrant_store.py`). Against the pinned Docker container (`qdrant/qdrant:v1.11.3`), `tests/test_qdrant_container.py` checks ingest and access control; it is skipped unless the container is running. |
 | **OpenAI / Anthropic / Ollama** adapters | Code present, **never run against a real service** (no keys were available). Treat as a starting point. |
 | Redis semantic cache | **Not implemented.** The cache is always in memory (there is no setting for it). |
 | OpenTelemetry export / Phoenix | **Not implemented.** Spans are collected in memory and returned in API responses, but not exported. |
@@ -742,6 +742,7 @@ implemented, so you do not waste time on settings that do nothing:
 3. Install the extras: `uv sync --extra labs --extra dev --extra providers`
 4. In `.env`, set `RAG_VECTOR_BACKEND=qdrant`
 5. Run `make api` and check `/health`. The dashboard is at <http://localhost:6333/dashboard>.
+6. Optional: check the container path with `uv run pytest tests/test_qdrant_container.py -rs` (it runs, rather than skips, only while the container is up).
 
 > **If you change embedding provider later, also change `RAG_QDRANT_COLLECTION`.** A collection is created
 > with a fixed vector size. Reusing it with a different embedder fails with a dimension mismatch.

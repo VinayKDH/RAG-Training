@@ -1,4 +1,4 @@
-"""Automated Execution Test verifying all 6 Jupyter Lab Notebooks run cleanly end-to-end."""
+"""Automated Execution Test verifying all Jupyter Lab Notebooks run cleanly end-to-end."""
 
 from pathlib import Path
 
